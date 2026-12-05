@@ -1,0 +1,41 @@
+category_aliases:
+  Vegetables:
+    category: Veggies & Fruits
+    subcategory: null
+  Leafy Vegetables:
+    category: Veggies & Fruits
+    subcategory: Leafy Vegetables
+  Salads:
+    category: Veggies & Fruits
+    subcategory: Salads
+  Fruits:
+    category: Veggies & Fruits
+    subcategory: Fruits
+
+matching:
+  weights:
+    name: 0.35
+    semantic: 0.25
+    category: 0.15
+    variant: 0.20
+    other: 0.05
+  high_confidence_threshold: 95
+  manual_review_threshold: 80
+  minimum_evidence_coverage: 0.60
+  minimum_candidate_margin: 8
+  max_candidates: 50
+
+semantic:
+  model_name: sentence-transformers/all-MiniLM-L6-v2
+  model_directory: data/models/all-MiniLM-L6-v2
+  device: cpu
+  batch_size: 32
+
+quantity:
+  arithmetic_tolerance: 0.000001
+  stock_review_threshold: 1000000
+
+execution:
+  worker_timeout_seconds: 120
+  max_concurrency: 3
+  retries: 1
