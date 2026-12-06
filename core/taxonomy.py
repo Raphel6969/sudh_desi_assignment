@@ -22,10 +22,9 @@ class CategoryResolution:
     reason: str
 
 
-# Broad farmer labels only constrain the catalogue's parent category.
-# In the inspected data, farmer "Vegetables" includes Yellow Capsicum whose
-# catalogue subcategory is "Salads", so assigning that label to one
-# subcategory would incorrectly reject a real candidate.
+# Parent-only aliases do not establish compatibility with a populated catalogue
+# subcategory. Such candidates remain available for review, but cannot pass the
+# critical taxonomy gate until a product-specific mapping is supplied.
 DEFAULT_CATEGORY_ALIASES: dict[str, tuple[str, str | None]] = {
     "vegetables": ("Veggies & Fruits", None),
     "leafy vegetables": ("Veggies & Fruits", "Leafy Vegetables"),
@@ -80,12 +79,33 @@ def resolve_category(
             f"Expected catalogue category {expected_category!r}; found {catalogue_category!r}.",
         )
 
-    if expected_subcategory and normalize_name(catalogue_subcategory) != normalize_name(expected_subcategory):
+    if expected_subcategory:
+        if catalogue_subcategory is None or not str(catalogue_subcategory).strip():
+            return CategoryResolution(
+                Compatibility.UNKNOWN,
+                expected_category,
+                expected_subcategory,
+                f"Expected subcategory {expected_subcategory!r}, but the catalogue subcategory is missing.",
+            )
+        if normalize_name(catalogue_subcategory) != normalize_name(expected_subcategory):
+            return CategoryResolution(
+                Compatibility.CONFLICT,
+                expected_category,
+                expected_subcategory,
+                f"Expected subcategory {expected_subcategory!r}; found {catalogue_subcategory!r}.",
+            )
+
+    if (
+        expected_subcategory is None
+        and catalogue_subcategory is not None
+        and str(catalogue_subcategory).strip()
+    ):
         return CategoryResolution(
-            Compatibility.CONFLICT,
+            Compatibility.UNKNOWN,
             expected_category,
-            expected_subcategory,
-            f"Expected subcategory {expected_subcategory!r}; found {catalogue_subcategory!r}.",
+            None,
+            "Parent category matches, but the supplier category does not verify "
+            f"catalogue subcategory {catalogue_subcategory!r}.",
         )
 
     return CategoryResolution(

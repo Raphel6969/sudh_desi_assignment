@@ -51,6 +51,12 @@ def match_attributes(incoming: CanonicalProduct, candidate: Candidate, *, catego
         "SUCCESS",
         product.source_id,
         score,
-        {"compatible": compatible, "reasons": reasons, "hard_conflicts": hard_conflicts},
+        {
+            "compatible": compatible,
+            "reasons": reasons,
+            "hard_conflicts": hard_conflicts,
+            "category_status": category.status.value,
+            "category_reason": category.reason,
+        },
         "; ".join(hard_conflicts) if hard_conflicts else None,
     )

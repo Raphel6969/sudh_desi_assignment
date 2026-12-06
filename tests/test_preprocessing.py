@@ -46,14 +46,18 @@ def test_missing_or_non_numeric_size_stays_unknown() -> None:
     assert extract_size("Little") is None
 
 
-def test_broad_category_does_not_force_subcategory() -> None:
+def test_broad_category_does_not_verify_subcategory() -> None:
     result = resolve_category("Vegetables", "Veggies & Fruits", "Salads")
-    assert result.status is Compatibility.COMPATIBLE
+    assert result.status is Compatibility.UNKNOWN
+    assert "does not verify catalogue subcategory" in result.reason
 
 
 def test_unknown_and_conflicting_categories_are_distinguished() -> None:
     assert resolve_category("Unmapped", "Veggies & Fruits").status is Compatibility.UNKNOWN
     assert resolve_category("Fruits", "Groceries", "Fruits").status is Compatibility.CONFLICT
+    missing_subcategory = resolve_category("Leafy Vegetables", "Veggies & Fruits", None)
+    assert missing_subcategory.status is Compatibility.UNKNOWN
+    assert "catalogue subcategory is missing" in missing_subcategory.reason
 
 
 def test_validation_reports_missing_columns_and_invalid_numbers() -> None:

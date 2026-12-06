@@ -38,6 +38,7 @@ def classify_match(
     critical_attributes_compatible: bool,
     identifier_conflict: bool = False,
     incoming_values_valid: bool = True,
+    stock_conversion_valid: bool = True,
     weights: Mapping[str, float] | None = None,
     high_threshold: float = 95.0,
     review_threshold: float = 80.0,
@@ -89,7 +90,9 @@ def classify_match(
     if candidate_margin is None or candidate_margin < minimum_margin:
         reasons.append("candidate margin is missing or below the required minimum")
     if not incoming_values_valid:
-        reasons.append("incoming prices or quantities failed validation")
+        reasons.append("incoming source prices or quantities failed validation")
+    if not stock_conversion_valid:
+        reasons.append("candidate stock conversion could not be verified")
 
     auto_eligible = (
         decision is Decision.HIGH_CONFIDENCE
@@ -98,6 +101,7 @@ def classify_match(
         and candidate_margin is not None
         and candidate_margin >= minimum_margin
         and incoming_values_valid
+        and stock_conversion_valid
     )
     if decision is Decision.HIGH_CONFIDENCE and not auto_eligible:
         reasons.append("high score does not satisfy every automatic-update gate")

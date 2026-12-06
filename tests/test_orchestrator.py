@@ -34,6 +34,19 @@ def test_confidence_blocks_ambiguous_and_invalid_updates() -> None:
     assert invalid.auto_update_eligible is False
 
 
+def test_confidence_does_not_auto_approve_unverified_stock_conversion() -> None:
+    result = classify_match(
+        {"name": 100, "semantic": 100, "category": 100, "variant": 100, "other": 100},
+        candidate_margin=20,
+        critical_attributes_compatible=True,
+        stock_conversion_valid=False,
+    )
+
+    assert result.decision is Decision.HIGH_CONFIDENCE
+    assert result.auto_update_eligible is False
+    assert "candidate stock conversion could not be verified" in result.reasons
+
+
 def test_worker_retries_once_and_reports_unavailable_after_two_failures() -> None:
     calls = {"count": 0}
 

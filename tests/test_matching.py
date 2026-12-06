@@ -71,9 +71,11 @@ def test_candidate_generation_keeps_broad_category_and_size_evidence() -> None:
     candidates = generate_candidates(incoming, [product])
 
     assert len(candidates) == 1
-    assert "category_compatible" in candidates[0].reasons
+    assert "category_unknown" in candidates[0].reasons
     assert "size_compatible" in candidates[0].reasons
-    assert match_attributes(incoming, candidates[0]).evidence["compatible"] is True
+    evidence = match_attributes(incoming, candidates[0]).evidence
+    assert evidence["category_status"] == "unknown"
+    assert "does not verify catalogue subcategory 'Salads'" in evidence["category_reason"]
 
 
 def test_candidate_index_retrieves_category_bucket_without_scanning_catalogue() -> None:

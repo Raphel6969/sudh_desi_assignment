@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from core.ingestion import read_table
-from core.updater import ApprovedUpdate, update_catalogue
+from core.updater import EDITABLE_COLUMNS, ApprovedUpdate, update_catalogue
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +27,20 @@ def test_updater_changes_only_allowed_cells_and_preserves_source(tmp_path) -> No
     assert after.records[0]["price"] == 123.5
     assert after.records[0]["mrp_price"] == 140
     assert after.records[0]["stock"] == 12
-    assert after.records[0]["parent_product_name"] == before.records[0]["parent_product_name"]
+    changed_rows = set()
+    for row_number, original, updated in zip(before.row_numbers, before.records, after.records):
+        changed_columns = {
+            column for column in before.columns
+            if original.get(column) != updated.get(column)
+        }
+        if changed_columns:
+            changed_rows.add(row_number)
+            assert changed_columns <= EDITABLE_COLUMNS
+        if row_number != 2:
+            assert not changed_columns
+        for column in set(before.columns) - EDITABLE_COLUMNS:
+            assert original.get(column) == updated.get(column)
+    assert changed_rows == {2}
     assert sha256(SOURCE.read_bytes()).hexdigest() == original_hash
 
 
