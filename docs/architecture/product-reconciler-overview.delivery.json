@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "b57c6c1f-f106-4c8d-ab17-de4ef34561dd",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.architecture.json",
+  "output": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html",
+  "specification": {
+    "sha256": "56e0ca37458f8199e623e38013a91be78c9c8fe269e9ca796500f0fb7249acd7",
+    "bytes": 10335
+  },
+  "artifact": {
+    "sha256": "bfb7730040140f802fe24ce9128e24e5f6e5dc0401d66772e4db0104ec14a45b",
+    "bytes": 988780
+  }
+}

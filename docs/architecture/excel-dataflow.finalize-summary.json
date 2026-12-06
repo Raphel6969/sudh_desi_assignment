@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "dataflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\excel-dataflow.dataflow.json",
+    "sha256": "ba5b1dd687dcca2e6bdeaa94aafcbecf5047508d832df4760e7fba0d1ee6ec69",
+    "bytes": 6835
+  },
+  "artifact": {
+    "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\excel-dataflow.html",
+    "sha256": "7b9d478bfb450fc2be630c900955275bfa2045ee57a0de9b72f97d595b9c7a62",
+    "bytes": 956832
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\excel-dataflow.finalize.json",
+    "summaryReceipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\excel-dataflow.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\excel-dataflow.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "6b9acaa88c340de8be21f48f3a0f232c7860dd28",
+    "count": 21
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-06T07:36:58.556Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4821,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 8,
+      "routesOverSuggestedBends": 4,
+      "routesOverSuggestedStretch": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "rules-decisions",
+            "from": "config",
+            "to": "decisions",
+            "label": "aliases + gates",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "right": {
+            "id": "reader-validation",
+            "from": "reader",
+            "to": "validation",
+            "label": "source checks",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "point": [
+            315,
+            262
+          ]
+        },
+        {
+          "left": {
+            "id": "rules-decisions",
+            "from": "config",
+            "to": "decisions",
+            "label": "aliases + gates",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "right": {
+            "id": "books-updater",
+            "from": "books",
+            "to": "updater",
+            "label": "source OOXML package",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "point": [
+            237,
+            262
+          ]
+        },
+        {
+          "left": {
+            "id": "rules-decisions",
+            "from": "config",
+            "to": "decisions",
+            "label": "aliases + gates",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "right": {
+            "id": "books-validator",
+            "from": "books",
+            "to": "validator",
+            "label": "original hashes + values",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "point": [
+            237,
+            262
+          ]
+        },
+        {
+          "left": {
+            "id": "reader-validation",
+            "from": "reader",
+            "to": "validation",
+            "label": "source checks",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "books-updater",
+            "from": "books",
+            "to": "updater",
+            "label": "source OOXML package",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "point": [
+            315,
+            341
+          ]
+        },
+        {
+          "left": {
+            "id": "validation-decisions",
+            "from": "validation",
+            "to": "decisions",
+            "label": "invalid-value gate",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "right": {
+            "id": "books-updater",
+            "from": "books",
+            "to": "updater",
+            "label": "source OOXML package",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "point": [
+            420.5,
+            341
+          ]
+        },
+        {
+          "left": {
+            "id": "decisions-audit",
+            "from": "decisions",
+            "to": "audit_rows",
+            "label": "all outcomes + findings",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "right": {
+            "id": "approved-updater",
+            "from": "approved",
+            "to": "updater",
+            "label": "price + MRP + stock",
+            "collectionIndex": 9,
+            "artifactIndex": 10
+          },
+          "point": [
+            646,
+            280
+          ]
+        },
+        {
+          "left": {
+            "id": "updater-catalogue",
+            "from": "updater",
+            "to": "catalogue",
+            "label": "updated copy",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "right": {
+            "id": "audit-report",
+            "from": "audit_rows",
+            "to": "report",
+            "label": "rows",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "point": [
+            845.5,
+            271
+          ]
+        },
+        {
+          "left": {
+            "id": "audit-report",
+            "from": "audit_rows",
+            "to": "report",
+            "label": "rows",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "right": {
+            "id": "catalogue-validator",
+            "from": "catalogue",
+            "to": "validator",
+            "label": "approved + untouched cells",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "point": [
+            887.5,
+            271
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "books-updater",
+            "from": "books",
+            "to": "updater",
+            "label": "source OOXML package",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "bends": 4,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "approved-updater",
+            "from": "approved",
+            "to": "updater",
+            "label": "price + MRP + stock",
+            "collectionIndex": 9,
+            "artifactIndex": 10
+          },
+          "bends": 4,
+          "stretch": 2.165,
+          "directCorridorBlockers": [
+            {
+              "id": "audit_rows",
+              "label": "Decision + Finding Rows",
+              "box": [
+                661,
+                242,
+                168,
+                58
+              ]
+            }
+          ]
+        },
+        {
+          "relationship": {
+            "id": "books-validator",
+            "from": "books",
+            "to": "validator",
+            "label": "original hashes + values",
+            "collectionIndex": 12,
+            "artifactIndex": 13
+          },
+          "bends": 4,
+          "stretch": 1.148
+        },
+        {
+          "relationship": {
+            "id": "catalogue-validator",
+            "from": "catalogue",
+            "to": "validator",
+            "label": "approved + untouched cells",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "bends": 4,
+          "stretch": 1.709,
+          "directCorridorBlockers": [
+            {
+              "id": "report",
+              "label": "Match Report",
+              "box": [
+                904,
+                242,
+                112,
+                58
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "command": "deliver",
+  "status": "pending",
+  "receiptId": "e122a1a8-b7d6-4027-9b66-c76964b15b9c",
+  "input": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.sequence.json",
+  "output": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.html"
+}

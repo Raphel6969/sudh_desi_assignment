@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Palak Row: Import to Approved Catalogue Cell",
+    "output": "docs/architecture/palak-record.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Raphel6969/sudh_desi_assignment.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "6b9acaa88c340de8be21f48f3a0f232c7860dd28"
+    }
+  },
+  "participants": [
+    {
+      "id": "controller", "type": "backend", "label": "Controller", "sublabel": "one import",
+      "sources": [{ "path": "core/reconcile.py", "line": 318, "end_line": 352 }, { "path": "core/reconcile.py", "line": 414, "end_line": 494 }]
+    },
+    {
+      "id": "ledger", "type": "database", "label": "Ledger", "sublabel": "hash state",
+      "sources": [{ "path": "infrastructure/cache.py", "line": 23, "end_line": 79 }]
+    },
+    {
+      "id": "excel", "type": "backend", "label": "Input + Index", "sublabel": "read + shortlist",
+      "sources": [{ "path": "core/ingestion.py", "line": 60, "end_line": 112 }, { "path": "core/attributes.py", "line": 116, "end_line": 174 }, { "path": "core/candidate_generation.py", "line": 16, "end_line": 130 }]
+    },
+    {
+      "id": "orchestrator", "type": "backend", "label": "Workers", "sublabel": "retry + timeout",
+      "sources": [{ "path": "core/orchestrator.py", "line": 37, "end_line": 150 }]
+    },
+    {
+      "id": "matchers", "type": "backend", "label": "Matchers", "sublabel": "exact + fuzzy",
+      "sources": [{ "path": "matching/exact.py", "line": 22, "end_line": 75 }, { "path": "matching/fuzzy.py", "line": 22, "end_line": 78 }, { "path": "matching/attribute_matcher.py", "line": 10, "end_line": 55 }]
+    },
+    {
+      "id": "gate", "type": "security", "label": "Gate", "sublabel": "stock checks",
+      "sources": [{ "path": "core/confidence.py", "line": 34, "end_line": 99 }, { "path": "core/quantity.py", "line": 24, "end_line": 114 }, { "path": "core/reconcile.py", "line": 638, "end_line": 728 }]
+    },
+    {
+      "id": "updater", "type": "backend", "label": "Updater", "sublabel": "approved only",
+      "sources": [{ "path": "core/updater.py", "line": 81, "end_line": 154 }]
+    },
+    {
+      "id": "report_writer", "type": "backend", "label": "Reports", "sublabel": "audit tabs",
+      "sources": [{ "path": "reporting/excel_reports.py", "line": 56, "end_line": 105 }]
+    },
+    {
+      "id": "validator", "type": "security", "label": "Validator", "sublabel": "output checks",
+      "sources": [{ "path": "core/output_validation.py", "line": 19, "end_line": 169 }]
+    }
+  ],
+  "messages": [
+    { "id": "begin-import", "from": "controller", "to": "ledger", "y": 160, "label": "begin import by hash", "variant": "default" },
+    { "id": "read-files", "from": "controller", "to": "excel", "y": 188, "label": "read both worksheets", "variant": "default" },
+    { "id": "table-return", "from": "excel", "to": "controller", "y": 216, "label": "tables + original row numbers", "variant": "return" },
+    { "id": "candidate-request", "from": "controller", "to": "excel", "y": 244, "label": "canonicalize farmer row 3", "variant": "default" },
+    { "id": "candidate-return", "from": "excel", "to": "controller", "y": 272, "label": "Palak candidate at catalogue row 89", "variant": "return" },
+    { "id": "schedule", "from": "controller", "to": "orchestrator", "y": 300, "label": "run strategy plan", "variant": "emphasis" },
+    { "id": "exact-call", "from": "orchestrator", "to": "matchers", "y": 328, "label": "exact identity check", "variant": "default" },
+    { "id": "fuzzy-attribute-call", "from": "orchestrator", "to": "matchers", "y": 356, "label": "exact miss; run fuzzy + attrs", "variant": "emphasis" },
+    { "id": "fuzzy-attribute-result", "from": "matchers", "to": "orchestrator", "y": 384, "label": "fuzzy SUCCESS + attributes pass", "variant": "return" },
+    { "id": "apply-gates", "from": "controller", "to": "gate", "y": 412, "label": "score 100 · coverage 70% · margin 18.4", "variant": "emphasis" },
+    { "id": "gate-pass", "from": "gate", "to": "controller", "y": 440, "label": "taxonomy + stock checks pass", "variant": "return" },
+    { "id": "write-approved", "from": "controller", "to": "updater", "y": 468, "label": "approved Palak update", "variant": "emphasis" },
+    { "id": "write-report", "from": "controller", "to": "report_writer", "y": 496, "label": "decision + evidence rows", "variant": "default" },
+    { "id": "updated-catalogue", "from": "updater", "to": "validator", "y": 524, "label": "updated copy", "variant": "default" },
+    { "id": "report-file", "from": "report_writer", "to": "validator", "y": 552, "label": "report", "variant": "default" },
+    { "id": "validation-result", "from": "validator", "to": "controller", "y": 580, "label": "coverage + totals + untouched cells pass", "variant": "return" },
+    { "id": "complete-import", "from": "controller", "to": "ledger", "y": 608, "label": "mark completed", "variant": "default" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Observed workbook result",
+      "items": [
+        "The report's only auto-approved row is Palak; its final method is fuzzy.",
+        "Catalogue row 89 stock changes from 990 to 1,035 (+45). Price and MRP remain at the original values."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "What the trace separates",
+      "items": [
+        "Worker execution status is separate from final match method.",
+        "The semantic strategy was skipped for this Palak row; a skipped signal did not add evidence coverage."
+      ]
+    }
+  ]
+}

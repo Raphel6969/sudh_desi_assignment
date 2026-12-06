@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.architecture.json",
+    "sha256": "56e0ca37458f8199e623e38013a91be78c9c8fe269e9ca796500f0fb7249acd7",
+    "bytes": 10335
+  },
+  "artifact": {
+    "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html",
+    "sha256": "bfb7730040140f802fe24ce9128e24e5f6e5dc0401d66772e4db0104ec14a45b",
+    "bytes": 988780
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "fail"
+  },
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/temp-cleanup-incomplete",
+      "severity": "error",
+      "message": "Browser cleanup could not safely finish; inspect the reported retained path.",
+      "subject": {
+        "artifact": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html"
+      },
+      "evidence": {
+        "reason": "Temporary directory cleanup failed; retained path \"C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-i3YPlG\": EPERM, Permission denied: \\\\?\\C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-i3YPlG '\\\\?\\C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-i3YPlG'",
+        "retainedDirectory": "C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-i3YPlG"
+      },
+      "supportedFixes": [
+        "resolve the reported process or filesystem failure; verify directory ownership before manual cleanup"
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.review-2\\product-reconciler-overview.finalize.json",
+    "summaryReceipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.review-2\\product-reconciler-overview.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.review-2\\product-reconciler-overview.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-06T07:36:58.556Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 53509,
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a2f745c6-d307-402a-98fa-5f189bcddf0c",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\excel-dataflow.dataflow.json",
+  "output": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\excel-dataflow.html",
+  "specification": {
+    "sha256": "ba5b1dd687dcca2e6bdeaa94aafcbecf5047508d832df4760e7fba0d1ee6ec69",
+    "bytes": 6835
+  },
+  "artifact": {
+    "sha256": "7b9d478bfb450fc2be630c900955275bfa2045ee57a0de9b72f97d595b9c7a62",
+    "bytes": 956832
+  }
+}

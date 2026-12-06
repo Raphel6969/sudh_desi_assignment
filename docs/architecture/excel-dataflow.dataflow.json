@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Excel Inputs to Validated Outputs",
+    "output": "docs/architecture/excel-dataflow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Raphel6969/sudh_desi_assignment.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "6b9acaa88c340de8be21f48f3a0f232c7860dd28"
+    }
+  },
+  "stages": [
+    { "label": "Source Files" },
+    { "label": "Read + Validate" },
+    { "label": "Normalize + Match" },
+    { "label": "Approved + Audit Data" },
+    { "label": "Verified Outputs" }
+  ],
+  "nodes": [
+    {
+      "id": "books", "type": "external", "label": "Excel Inputs", "sublabel": "Products + Product Orders",
+      "stage": 0, "row": 0,
+      "sources": [{ "path": "main.py", "line": 14, "end_line": 20 }, { "path": "core/reconcile.py", "line": 351, "end_line": 353 }]
+    },
+    {
+      "id": "config", "type": "backend", "label": "YAML Rules", "sublabel": "taxonomy + thresholds",
+      "stage": 0, "row": 2,
+      "sources": [{ "path": "config.yaml", "line": 1, "end_line": 41 }, { "path": "core/config.py", "line": 11, "end_line": 25 }]
+    },
+    {
+      "id": "reader", "type": "backend", "label": "Read Worksheets", "sublabel": "records + source row numbers",
+      "stage": 1, "row": 0,
+      "sources": [{ "path": "core/ingestion.py", "line": 60, "end_line": 112 }]
+    },
+    {
+      "id": "validation", "type": "security", "label": "Source Findings", "sublabel": "schema + values + pack math",
+      "stage": 1, "row": 2,
+      "sources": [{ "path": "core/validation.py", "line": 19, "end_line": 60 }, { "path": "core/reconcile.py", "line": 354, "end_line": 390 }]
+    },
+    {
+      "id": "candidates", "type": "backend", "label": "Canonical Candidates", "sublabel": "normalized attrs + shortlist",
+      "stage": 2, "row": 0,
+      "sources": [{ "path": "core/attributes.py", "line": 116, "end_line": 174 }, { "path": "core/candidate_generation.py", "line": 75, "end_line": 130 }]
+    },
+    {
+      "id": "decisions", "type": "backend", "label": "Match Decisions", "sublabel": "strategy + confidence + stock",
+      "stage": 2, "row": 1,
+      "sources": [{ "path": "core/reconcile.py", "line": 429, "end_line": 494 }, { "path": "core/reconcile.py", "line": 638, "end_line": 728 }]
+    },
+    {
+      "id": "approved", "type": "backend", "label": "Approved Values", "sublabel": "auto-approved rows only",
+      "stage": 3, "row": 0,
+      "sources": [{ "path": "core/reconcile.py", "line": 732, "end_line": 755 }]
+    },
+    {
+      "id": "audit_rows", "type": "backend", "label": "Decision + Finding Rows", "sublabel": "matched · review · unmatched · metrics",
+      "stage": 3, "row": 1,
+      "sources": [{ "path": "core/reconcile.py", "line": 756, "end_line": 902 }, { "path": "core/reconcile.py", "line": 902, "end_line": 977 }]
+    },
+    {
+      "id": "updater", "type": "backend", "label": "OOXML Copy Updater", "sublabel": "approved numeric cell changes",
+      "stage": 3, "row": 2,
+      "sources": [{ "path": "core/updater.py", "line": 81, "end_line": 154 }]
+    },
+    {
+      "id": "catalogue", "type": "database", "label": "Updated Catalogue", "sublabel": "separate XLSX copy",
+      "stage": 4, "row": 0,
+      "sources": [{ "path": "core/updater.py", "line": 27, "end_line": 28 }, { "path": "core/updater.py", "line": 81, "end_line": 154 }]
+    },
+    {
+      "id": "report", "type": "database", "label": "Match Report", "sublabel": "ten audit sheets",
+      "stage": 4, "row": 1,
+      "sources": [{ "path": "reporting/excel_reports.py", "line": 14, "end_line": 105 }]
+    },
+    {
+      "id": "validator", "type": "security", "label": "Output Validator", "sublabel": "hash + counts + unchanged cells",
+      "stage": 4, "row": 2,
+      "sources": [{ "path": "core/output_validation.py", "line": 19, "end_line": 169 }]
+    },
+    {
+      "id": "ledger", "type": "database", "label": "Import Ledger", "sublabel": "mark complete after checks",
+      "stage": 4, "row": 3,
+      "sources": [{ "path": "infrastructure/cache.py", "line": 23, "end_line": 79 }, { "path": "core/reconcile.py", "line": 994, "end_line": 999 }]
+    }
+  ],
+  "flows": [
+    { "id": "books-reader", "from": "books", "to": "reader", "label": "worksheet data", "variant": "emphasis" },
+    { "id": "rules-decisions", "from": "config", "to": "decisions", "label": "aliases + gates", "variant": "default" },
+    { "id": "reader-validation", "from": "reader", "to": "validation", "label": "source checks", "variant": "security" },
+    { "id": "reader-candidates", "from": "reader", "to": "candidates", "label": "source records", "variant": "emphasis" },
+    { "id": "validation-decisions", "from": "validation", "to": "decisions", "label": "invalid-value gate", "variant": "security" },
+    { "id": "candidate-decisions", "from": "candidates", "to": "decisions", "label": "candidate shortlist", "variant": "default" },
+    { "id": "decisions-approved", "from": "decisions", "to": "approved", "label": "approved values only", "variant": "emphasis" },
+    { "id": "decisions-audit", "from": "decisions", "to": "audit_rows", "label": "all outcomes + findings", "variant": "default" },
+    { "id": "books-updater", "from": "books", "to": "updater", "label": "source OOXML package", "variant": "default" },
+    { "id": "approved-updater", "from": "approved", "to": "updater", "label": "price + MRP + stock", "variant": "emphasis" },
+    { "id": "updater-catalogue", "from": "updater", "to": "catalogue", "label": "updated copy", "variant": "emphasis" },
+    { "id": "audit-report", "from": "audit_rows", "to": "report", "label": "rows", "variant": "emphasis" },
+    { "id": "books-validator", "from": "books", "to": "validator", "label": "original hashes + values", "variant": "security" },
+    { "id": "catalogue-validator", "from": "catalogue", "to": "validator", "label": "approved + untouched cells", "variant": "default" },
+    { "id": "report-validator", "from": "report", "to": "validator", "label": "row + summary tallies", "variant": "default" },
+    { "id": "validator-ledger", "from": "validator", "to": "ledger", "label": "complete after validation", "variant": "default" }
+  ],
+  "cards": [
+    {
+      "dot": "orange",
+      "title": "Catalogue write boundary",
+      "items": [
+        "Only approved values reach the updater; review and unmatched outcomes go to the audit workbook.",
+        "The source package is copied, and only price, mrp_price, and stock are editable."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Matching details",
+      "items": [
+        "Exact, fuzzy, attribute, and conditional semantic evidence feed the decision step.",
+        "Embedding cache and model inference are shown in the overall architecture diagram."
+      ]
+    }
+  ]
+}

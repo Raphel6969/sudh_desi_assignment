@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "sequence",
+  "quality": "showcase",
+  "startedAt": "2026-12-06T08:01:16.575Z",
+  "specification": {
+    "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.sequence.json",
+    "sha256": "b209f46067bf18ce64e88c5c29ef8743f86d9dd58d642828270d3afbd19c217a",
+    "bytes": 5624
+  },
+  "artifact": {
+    "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.html",
+    "sha256": "6be4ce70e43b14bf4ffab5a620b994be0323f4ade7970ce67569ad354f890802",
+    "bytes": 948704
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "sequence",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.sequence.json",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "e122a1a8-b7d6-4027-9b66-c76964b15b9c",
+        "stage": "render",
+        "type": "sequence",
+        "input": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.sequence.json",
+        "output": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.html",
+        "error": "Sequence layout validation failed:\n- Participants exceed viewBox width — set meta.viewBox[0] to at least 982 or remove a participant.",
+        "diagnostics": [
+          {
+            "code": "layout/constraint",
+            "severity": "error",
+            "message": "Participants exceed viewBox width — set meta.viewBox[0] to at least 982 or remove a participant.",
+            "subject": {
+              "diagramType": "sequence"
+            },
+            "evidence": {},
+            "supportedFixes": []
+          }
+        ],
+        "provenance": "failed",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "layout/constraint",
+      "severity": "error",
+      "message": "Participants exceed viewBox width — set meta.viewBox[0] to at least 982 or remove a participant.",
+      "subject": {
+        "diagramType": "sequence"
+      },
+      "evidence": {},
+      "supportedFixes": []
+    }
+  ],
+  "evidence": {
+    "receipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.finalize.json",
+    "summaryReceipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-06T08:01:18.128Z",
+  "durationMs": 1552,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-06T07:36:58.556Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

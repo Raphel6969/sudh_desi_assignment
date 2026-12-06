@@ -1,0 +1,621 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-06T07:38:11.041Z",
+  "specification": {
+    "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.architecture.json",
+    "sha256": "56e0ca37458f8199e623e38013a91be78c9c8fe269e9ca796500f0fb7249acd7",
+    "bytes": 10335
+  },
+  "artifact": {
+    "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html",
+    "sha256": "bfb7730040140f802fe24ce9128e24e5f6e5dc0401d66772e4db0104ec14a45b",
+    "bytes": 988780
+  },
+  "stages": {
+    "validate": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": null,
+      "execution": "embedded-in-deliver",
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.architecture.json",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": true,
+        "command": "validate",
+        "specification": {
+          "sha256": "56e0ca37458f8199e623e38013a91be78c9c8fe269e9ca796500f0fb7249acd7",
+          "bytes": 10335
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        }
+      }
+    },
+    "deliver": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 26959,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "deliver",
+        "architecture",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.architecture.json",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "receiptId": "3bb601a1-033b-4278-9e8f-6f2113f2c9bc",
+        "ok": true,
+        "command": "deliver",
+        "type": "architecture",
+        "input": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.architecture.json",
+        "output": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html",
+        "specification": {
+          "sha256": "56e0ca37458f8199e623e38013a91be78c9c8fe269e9ca796500f0fb7249acd7",
+          "bytes": 10335
+        },
+        "artifact": {
+          "sha256": "bfb7730040140f802fe24ce9128e24e5f6e5dc0401d66772e4db0104ec14a45b",
+          "bytes": 988780
+        },
+        "validation": {
+          "checksPassed": 9,
+          "checkCount": 9,
+          "compositionProfile": "showcase",
+          "compositionStatus": "pass",
+          "errors": 0,
+          "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/Raphel6969/sudh_desi_assignment",
+          "revision": "6b9acaa88c340de8be21f48f3a0f232c7860dd28",
+          "references": 37
+        },
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      }
+    },
+    "check": {
+      "status": "pass",
+      "exitCode": 0,
+      "durationMs": 744,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "check",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html",
+        "--require-provenance"
+      ],
+      "receipt": {
+        "ok": true,
+        "file": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html",
+        "artifact": {
+          "sha256": "bfb7730040140f802fe24ce9128e24e5f6e5dc0401d66772e4db0104ec14a45b",
+          "bytes": 988780
+        },
+        "checks": [
+          {
+            "name": "single_svg",
+            "ok": true,
+            "details": [
+              "found 1 <svg> block(s)"
+            ]
+          },
+          {
+            "name": "finite_svg",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "orthogonal_arrows",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "label_route_clearance",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_crossings",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "relationship_corridors",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "container_border_runs",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "route_rhythm",
+            "ok": true,
+            "details": []
+          },
+          {
+            "name": "legend_clearance",
+            "ok": true,
+            "details": []
+          }
+        ],
+        "composition": {
+          "schemaVersion": 1,
+          "profile": "showcase",
+          "status": "pass",
+          "summary": {
+            "errors": 0,
+            "warnings": 0
+          },
+          "metrics": {
+            "properCrossings": 0,
+            "resolvedCrossovers": 7,
+            "ambiguousCorridors": 0,
+            "arrowheadCollisions": 0,
+            "containerBorderRuns": 0,
+            "labelRouteClearanceIssues": 0,
+            "labelCanvasOverflowIssues": 0,
+            "minLabelRouteClearance": 5.1,
+            "desktopReadabilityIssues": 0,
+            "viewportHeightIssues": 0,
+            "minProjectedNodeTextPx": 6.089803554724041,
+            "maxBends": 4,
+            "routesOverSuggestedBends": 1,
+            "maxStretch": 1.244,
+            "routesOverSuggestedStretch": 0,
+            "minSegmentPx": 12,
+            "minInteriorSegmentPx": 100,
+            "shortSegmentCount": 1,
+            "shortEndpointSegmentCount": 1,
+            "shortInteriorSegmentCount": 0,
+            "microSegmentCount": 0
+          },
+          "suggestedLimits": {
+            "bendsPerRelationship": 2,
+            "stretch": 1.35,
+            "segmentPx": 16,
+            "microSegmentPx": 8
+          },
+          "routeReview": {
+            "crossings": [
+              {
+                "left": {
+                  "id": "strategies-cache",
+                  "from": "strategies",
+                  "to": "embedding_cache",
+                  "label": "lookup vectors",
+                  "collectionIndex": 7,
+                  "artifactIndex": 8
+                },
+                "right": {
+                  "id": "controller-ledger",
+                  "from": "controller",
+                  "to": "ledger",
+                  "label": "begin; reject duplicate",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  436.5,
+                  980.3137084989847
+                ]
+              },
+              {
+                "left": {
+                  "id": "cache-strategies",
+                  "from": "embedding_cache",
+                  "to": "strategies",
+                  "label": "cached vectors",
+                  "collectionIndex": 8,
+                  "artifactIndex": 9
+                },
+                "right": {
+                  "id": "controller-ledger",
+                  "from": "controller",
+                  "to": "ledger",
+                  "label": "begin; reject duplicate",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  436.5,
+                  718
+                ]
+              },
+              {
+                "left": {
+                  "id": "strategies-model",
+                  "from": "strategies",
+                  "to": "local_model",
+                  "label": "cache miss: encode batch",
+                  "collectionIndex": 9,
+                  "artifactIndex": 10
+                },
+                "right": {
+                  "id": "controller-ledger",
+                  "from": "controller",
+                  "to": "ledger",
+                  "label": "begin; reject duplicate",
+                  "collectionIndex": 20,
+                  "artifactIndex": 21
+                },
+                "point": [
+                  436.5,
+                  704
+                ]
+              },
+              {
+                "left": {
+                  "id": "updater-output",
+                  "from": "updater",
+                  "to": "outputs",
+                  "label": "updated catalogue copy",
+                  "collectionIndex": 13,
+                  "artifactIndex": 14
+                },
+                "right": {
+                  "id": "source-check",
+                  "from": "source_files",
+                  "to": "output_validator",
+                  "label": "unchanged-source baseline",
+                  "collectionIndex": 16,
+                  "artifactIndex": 17
+                },
+                "point": [
+                  711.5,
+                  963
+                ]
+              },
+              {
+                "left": {
+                  "id": "updater-output",
+                  "from": "updater",
+                  "to": "outputs",
+                  "label": "updated catalogue copy",
+                  "collectionIndex": 13,
+                  "artifactIndex": 14
+                },
+                "right": {
+                  "id": "report-check",
+                  "from": "report_writer",
+                  "to": "output_validator",
+                  "label": "row + metric tally",
+                  "collectionIndex": 18,
+                  "artifactIndex": 19
+                },
+                "point": [
+                  740.5,
+                  988
+                ]
+              },
+              {
+                "left": {
+                  "id": "gate-report",
+                  "from": "decision_gate",
+                  "to": "report_writer",
+                  "label": "approved / review / unmatched + findings",
+                  "collectionIndex": 14,
+                  "artifactIndex": 15
+                },
+                "right": {
+                  "id": "source-check",
+                  "from": "source_files",
+                  "to": "output_validator",
+                  "label": "unchanged-source baseline",
+                  "collectionIndex": 16,
+                  "artifactIndex": 17
+                },
+                "point": [
+                  711.5,
+                  860
+                ]
+              },
+              {
+                "left": {
+                  "id": "source-check",
+                  "from": "source_files",
+                  "to": "output_validator",
+                  "label": "unchanged-source baseline",
+                  "collectionIndex": 16,
+                  "artifactIndex": 17
+                },
+                "right": {
+                  "id": "controller-log",
+                  "from": "controller",
+                  "to": "run_log",
+                  "label": "record execution + decisions",
+                  "collectionIndex": 21,
+                  "artifactIndex": 22
+                },
+                "point": [
+                  711.5,
+                  348
+                ]
+              }
+            ],
+            "detours": [
+              {
+                "relationship": {
+                  "id": "source-check",
+                  "from": "source_files",
+                  "to": "output_validator",
+                  "label": "unchanged-source baseline",
+                  "collectionIndex": 16,
+                  "artifactIndex": 17
+                },
+                "bends": 4,
+                "stretch": 1.244,
+                "directCorridorBlockers": [
+                  {
+                    "id": "controller",
+                    "label": "Reconciliation Controller",
+                    "box": [
+                      452.5,
+                      304,
+                      256,
+                      60
+                    ]
+                  },
+                  {
+                    "id": "reader",
+                    "label": "Workbook Reader &amp; Validation",
+                    "box": [
+                      452.5,
+                      176,
+                      256,
+                      60
+                    ]
+                  },
+                  {
+                    "id": "candidate_engine",
+                    "label": "Canonical Products &amp; Candidates",
+                    "box": [
+                      452.5,
+                      432,
+                      256,
+                      60
+                    ]
+                  },
+                  {
+                    "id": "runner",
+                    "label": "Progressive Worker Runner",
+                    "box": [
+                      452.5,
+                      560,
+                      256,
+                      60
+                    ]
+                  },
+                  {
+                    "id": "strategies",
+                    "label": "Matching Strategies",
+                    "box": [
+                      452.5,
+                      688,
+                      256,
+                      60
+                    ]
+                  },
+                  {
+                    "id": "decision_gate",
+                    "label": "Evidence, Confidence &amp; Stock Gates",
+                    "box": [
+                      452.5,
+                      816,
+                      256,
+                      60
+                    ]
+                  },
+                  {
+                    "id": "updater",
+                    "label": "Catalogue Copy Updater",
+                    "box": [
+                      452.5,
+                      944,
+                      256,
+                      60
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "leadingSpace": {
+            "measured": true,
+            "emptyTopPx": 48,
+            "emptyTopRatio": 0.036,
+            "occupiedTop": 48,
+            "viewBoxTop": 0,
+            "canvasHeight": 1328,
+            "typicalNodeHeight": 60,
+            "reviewSuggested": false
+          },
+          "desktopReadability": {
+            "budgetBasis": "legacy-930",
+            "readerContract": "declared-wide-v1",
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": 7.5,
+            "requestedTargetMet": false,
+            "hardFloorPx": 6,
+            "hardFloorMet": true,
+            "minimumOwner": {
+              "kind": "node",
+              "id": "output_validator"
+            },
+            "minimumSourceTextPx": 7,
+            "minimumProjectedTextPx": 6.089803554724041,
+            "semanticTextCount": 56
+          },
+          "issues": []
+        },
+        "provenance": "current",
+        "deliveryReceiptId": "3bb601a1-033b-4278-9e8f-6f2113f2c9bc"
+      }
+    },
+    "browser-check": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": 8160,
+      "command": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\.agents\\skills\\archify\\bin\\archify.mjs",
+        "browser-check",
+        "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html",
+        "--json",
+        "--require-provenance"
+      ],
+      "execution": "in-process",
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "browser-check",
+        "evidenceKind": "automated-browser",
+        "status": "fail",
+        "visualReview": "not-requested",
+        "provenance": "current",
+        "deliveryReceiptId": "3bb601a1-033b-4278-9e8f-6f2113f2c9bc",
+        "artifact": {
+          "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html",
+          "sha256": "bfb7730040140f802fe24ce9128e24e5f6e5dc0401d66772e4db0104ec14a45b",
+          "bytes": 988780
+        },
+        "state": {
+          "detail": "read",
+          "motion": "still"
+        },
+        "chrome": {
+          "status": "available",
+          "executable": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+        },
+        "diagnostics": [
+          {
+            "code": "viewer/temp-cleanup-incomplete",
+            "severity": "error",
+            "message": "Browser cleanup could not safely finish; inspect the reported retained path.",
+            "subject": {
+              "artifact": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html"
+            },
+            "evidence": {
+              "reason": "Temporary directory cleanup failed; retained path \"C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm\": EPERM, Permission denied: \\\\?\\C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm '\\\\?\\C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm'",
+              "retainedDirectory": "C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm"
+            },
+            "supportedFixes": [
+              "resolve the reported process or filesystem failure; verify directory ownership before manual cleanup"
+            ]
+          }
+        ],
+        "containment": {
+          "status": "fail",
+          "policy": "fit-or-reader-declared-readable-vertical-scroll",
+          "viewports": []
+        },
+        "themeStates": {
+          "status": "fail",
+          "viewports": []
+        },
+        "readability": {
+          "status": "fail",
+          "minimumProjectedNodeTextPx": 6,
+          "viewports": []
+        },
+        "viewerChrome": {
+          "status": "fail",
+          "viewports": []
+        },
+        "captures": {
+          "status": "not-requested",
+          "screenshots": [],
+          "contactSheet": null
+        },
+        "sidecars": {
+          "receipt": "product-reconciler-overview.browser-check.json",
+          "files": []
+        },
+        "error": "Temporary directory cleanup failed; retained path \"C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm\": EPERM, Permission denied: \\\\?\\C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm '\\\\?\\C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm'"
+      }
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "viewer/temp-cleanup-incomplete",
+      "severity": "error",
+      "message": "Browser cleanup could not safely finish; inspect the reported retained path.",
+      "subject": {
+        "artifact": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.html"
+      },
+      "evidence": {
+        "reason": "Temporary directory cleanup failed; retained path \"C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm\": EPERM, Permission denied: \\\\?\\C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm '\\\\?\\C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm'",
+        "retainedDirectory": "C:\\Users\\raphe\\AppData\\Local\\Temp\\archify-visual-check-profile-XwJNDm"
+      },
+      "supportedFixes": [
+        "resolve the reported process or filesystem failure; verify directory ownership before manual cleanup"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.finalize.json",
+    "summaryReceipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\product-reconciler-overview.browser-check.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "browser-check",
+  "finishedAt": "2026-12-06T07:38:49.677Z",
+  "durationMs": 38636,
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-06T07:36:58.556Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  }
+}

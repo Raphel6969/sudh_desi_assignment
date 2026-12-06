@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\matching-pipeline.workflow.json",
+    "sha256": "0e01c5abad0b95805824d8e62359b2893872d128ac0bd8cc276608b999042d77",
+    "bytes": 8889
+  },
+  "artifact": {
+    "path": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\matching-pipeline.html",
+    "sha256": "c6e1735060344a0ab8b4515976e90f2cbf843b66d978ca15875da6cb0f28d543",
+    "bytes": 967086
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\matching-pipeline.finalize.json",
+    "summaryReceipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\matching-pipeline.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\matching-pipeline.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "6b9acaa88c340de8be21f48f3a0f232c7860dd28",
+    "count": 26
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-06T07:36:58.556Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 18349,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

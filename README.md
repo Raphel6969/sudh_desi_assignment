@@ -46,3 +46,8 @@ Hugging Face cache. The tool does not download a model or call a paid AI API.
 See [DATA_INSPECTION.md](DATA_INSPECTION.md), [ARCHITECTURE.md](ARCHITECTURE.md),
 [MATCHING_STRATEGY.md](MATCHING_STRATEGY.md), and [TESTING.md](TESTING.md) for
 the inspected data, implementation details, scoring rules, and checks.
+
+For the file-by-file inventory and end-to-end explanation, see
+[the codebase file guide](docs/CODEBASE_FILE_GUIDE.md) and
+[the system walkthrough](docs/SYSTEM_WALKTHROUGH.md). The interactive,
+source-backed diagrams are indexed in [docs/architecture](docs/architecture/README.md).

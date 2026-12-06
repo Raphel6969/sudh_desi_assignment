@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "dc1ab437-98b4-46a3-b5c5-2728e42530b6",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\matching-pipeline.workflow.json",
+  "output": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\matching-pipeline.html",
+  "specification": {
+    "sha256": "0e01c5abad0b95805824d8e62359b2893872d128ac0bd8cc276608b999042d77",
+    "bytes": 8889
+  },
+  "artifact": {
+    "sha256": "c6e1735060344a0ab8b4515976e90f2cbf843b66d978ca15875da6cb0f28d543",
+    "bytes": 967086
+  }
+}

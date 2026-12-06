@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Product Reconciler — Actual System",
+    "output": "docs/architecture/product-reconciler-overview.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Raphel6969/sudh_desi_assignment.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "6b9acaa88c340de8be21f48f3a0f232c7860dd28"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "cli",
+      "type": "backend",
+      "label": "Python CLI",
+      "sublabel": "main.py · argparse",
+      "sources": [{ "path": "main.py", "line": 14, "end_line": 49 }]
+    },
+    {
+      "id": "config",
+      "type": "backend",
+      "label": "YAML Configuration",
+      "sublabel": "taxonomy · scoring · execution",
+      "sources": [
+        { "path": "config.yaml", "line": 1, "end_line": 41 },
+        { "path": "core/config.py", "line": 11, "end_line": 25 }
+      ]
+    },
+    {
+      "id": "source_files",
+      "type": "external",
+      "label": "Excel Input Files",
+      "sublabel": "Products + Product Orders",
+      "sources": [
+        { "path": "main.py", "line": 14, "end_line": 20 },
+        { "path": "core/reconcile.py", "line": 351, "end_line": 353 }
+      ]
+    },
+    {
+      "id": "controller",
+      "type": "backend",
+      "label": "Reconciliation Controller",
+      "sublabel": "core/reconcile.py · per-row orchestration",
+      "sources": [
+        { "path": "core/reconcile.py", "line": 318, "end_line": 352 },
+        { "path": "core/reconcile.py", "line": 414, "end_line": 494 }
+      ]
+    },
+    {
+      "id": "reader",
+      "type": "backend",
+      "label": "Workbook Reader & Validation",
+      "sublabel": "read-only sheets · schema and value checks",
+      "sources": [
+        { "path": "core/ingestion.py", "line": 33, "end_line": 112 },
+        { "path": "core/validation.py", "line": 10, "end_line": 60 },
+        { "path": "core/reconcile.py", "line": 351, "end_line": 390 }
+      ]
+    },
+    {
+      "id": "candidate_engine",
+      "type": "backend",
+      "label": "Canonical Products & Candidates",
+      "sublabel": "normalized attributes · indexed shortlist",
+      "sources": [
+        { "path": "core/attributes.py", "line": 41, "end_line": 174 },
+        { "path": "core/candidate_generation.py", "line": 16, "end_line": 130 },
+        { "path": "core/taxonomy.py", "line": 36, "end_line": 106 }
+      ]
+    },
+    {
+      "id": "runner",
+      "type": "backend",
+      "label": "Progressive Worker Runner",
+      "sublabel": "exact → fuzzy + attributes → conditional semantic",
+      "sources": [
+        { "path": "core/orchestrator.py", "line": 37, "end_line": 150 },
+        { "path": "core/reconcile.py", "line": 429, "end_line": 470 }
+      ]
+    },
+    {
+      "id": "strategies",
+      "type": "backend",
+      "label": "Matching Strategies",
+      "sublabel": "identity · RapidFuzz · attributes · cosine ranking",
+      "sources": [
+        { "path": "core/reconcile.py", "line": 421, "end_line": 452 },
+        { "path": "matching/exact.py", "line": 12, "end_line": 75 },
+        { "path": "matching/fuzzy.py", "line": 22, "end_line": 78 }
+      ]
+    },
+    {
+      "id": "embedding_cache",
+      "type": "database",
+      "label": "SQLite Embedding Cache",
+      "sublabel": "content hash + model version",
+      "sources": [
+        { "path": "infrastructure/embedding_store.py", "line": 12, "end_line": 69 },
+        { "path": "matching/semantic.py", "line": 31, "end_line": 85 }
+      ]
+    },
+    {
+      "id": "local_model",
+      "type": "external",
+      "label": "Local Sentence Transformer",
+      "sublabel": "all-MiniLM-L6-v2 · no download path",
+      "sources": [
+        { "path": "infrastructure/model_manager.py", "line": 14, "end_line": 69 },
+        { "path": "matching/semantic.py", "line": 48, "end_line": 77 }
+      ]
+    },
+    {
+      "id": "decision_gate",
+      "type": "security",
+      "label": "Evidence, Confidence & Stock Gates",
+      "sublabel": "coverage · margin · taxonomy · prices · pack conversion",
+      "sources": [
+        { "path": "core/confidence.py", "line": 34, "end_line": 99 },
+        { "path": "core/quantity.py", "line": 24, "end_line": 114 },
+        { "path": "core/reconcile.py", "line": 638, "end_line": 755 }
+      ]
+    },
+    {
+      "id": "ledger",
+      "type": "database",
+      "label": "SQLite Import Ledger",
+      "sublabel": "hash-keyed running / completed / failed state",
+      "sources": [
+        { "path": "infrastructure/cache.py", "line": 11, "end_line": 79 },
+        { "path": "core/reconcile.py", "line": 334, "end_line": 342 },
+        { "path": "core/reconcile.py", "line": 994, "end_line": 999 }
+      ]
+    },
+    {
+      "id": "updater",
+      "type": "backend",
+      "label": "Catalogue Copy Updater",
+      "sublabel": "OOXML ZIP edit · price / mrp_price / stock only",
+      "sources": [
+        { "path": "core/updater.py", "line": 27, "end_line": 154 },
+        { "path": "core/reconcile.py", "line": 729, "end_line": 755 }
+      ]
+    },
+    {
+      "id": "report_writer",
+      "type": "backend",
+      "label": "Audit Report Writer",
+      "sublabel": "decision tabs · validation findings · execution metrics",
+      "sources": [
+        { "path": "reporting/excel_reports.py", "line": 14, "end_line": 113 },
+        { "path": "core/reconcile.py", "line": 902, "end_line": 977 }
+      ]
+    },
+    {
+      "id": "output_validator",
+      "type": "security",
+      "label": "Output & Preservation Validator",
+      "sublabel": "coverage · report tallies · source hashes · untouched cells",
+      "sources": [{ "path": "core/output_validation.py", "line": 19, "end_line": 169 }]
+    },
+    {
+      "id": "outputs",
+      "type": "database",
+      "label": "Generated Excel Workbooks",
+      "sublabel": "updated catalogue + matching report",
+      "sources": [
+        { "path": "core/reconcile.py", "line": 870, "end_line": 977 },
+        { "path": "reporting/excel_reports.py", "line": 56, "end_line": 105 }
+      ]
+    },
+    {
+      "id": "run_log",
+      "type": "database",
+      "label": "JSONL Execution Log",
+      "sublabel": "per-run worker, decision, warning, and error records",
+      "sources": [
+        { "path": "core/reconcile.py", "line": 343, "end_line": 349 },
+        { "path": "core/reconcile.py", "line": 985, "end_line": 1002 }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "cli-controller", "from": "cli", "to": "controller", "label": "calls reconcile" },
+    { "id": "config-controller", "from": "config", "to": "controller", "label": "loads rules" },
+    { "id": "files-reader", "from": "source_files", "to": "reader", "label": "Products + Product Orders" },
+    { "id": "reader-controller", "from": "reader", "to": "controller", "label": "tables + validation findings" },
+    { "id": "controller-candidates", "from": "controller", "to": "candidate_engine", "label": "canonicalize + shortlist" },
+    { "id": "candidates-runner", "from": "candidate_engine", "to": "runner", "label": "candidate rows" },
+    { "id": "runner-strategies", "from": "runner", "to": "strategies", "label": "run applicable strategies" },
+    { "id": "strategies-cache", "from": "strategies", "to": "embedding_cache", "label": "lookup vectors" },
+    { "id": "cache-strategies", "from": "embedding_cache", "to": "strategies", "label": "cached vectors" },
+    { "id": "strategies-model", "from": "strategies", "to": "local_model", "label": "cache miss: encode batch" },
+    { "id": "model-cache", "from": "local_model", "to": "embedding_cache", "label": "store generated vectors" },
+    { "id": "strategies-gate", "from": "strategies", "to": "decision_gate", "label": "scores + evidence" },
+    { "id": "gate-updater", "from": "decision_gate", "to": "updater", "label": "approved rows only" },
+    { "id": "updater-output", "from": "updater", "to": "outputs", "label": "updated catalogue copy" },
+    { "id": "gate-report", "from": "decision_gate", "to": "report_writer", "label": "approved / review / unmatched + findings" },
+    { "id": "report-output", "from": "report_writer", "to": "outputs", "label": "Matching_Report.xlsx" },
+    { "id": "source-check", "from": "source_files", "to": "output_validator", "label": "unchanged-source baseline" },
+    { "id": "updated-check", "from": "updater", "to": "output_validator", "label": "approved-cell comparison" },
+    { "id": "report-check", "from": "report_writer", "to": "output_validator", "label": "row + metric tally" },
+    { "id": "validation-complete", "from": "output_validator", "to": "ledger", "label": "mark import completed" },
+    { "id": "controller-ledger", "from": "controller", "to": "ledger", "label": "begin; reject duplicate" },
+    { "id": "controller-log", "from": "controller", "to": "run_log", "label": "record execution + decisions" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Runtime Shape",
+      "items": [
+        "One local Python CLI; no web API, UI, task queue, or remote database is present.",
+        "Farmer rows are processed in order; matching workers use bounded asyncio concurrency within each row."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Matching Evidence",
+      "items": [
+        "Exact identity, fuzzy name, deterministic attributes, and optional local embedding similarity contribute distinct evidence.",
+        "Missing or skipped strategy results are not successful evidence; similarity is a weighted score, not calibrated probability."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Write Boundary",
+      "items": [
+        "Only auto-approved candidates become ApprovedUpdate records.",
+        "The updater writes a separate workbook copy and limits changed cells to price, mrp_price, and stock; validation compares all other cells to source."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Review & Failure Paths",
+      "items": [
+        "Unverified taxonomy, incompatible stock units, missing variants, invalid source values, low confidence, and worker failures are recorded for review or unmatched outcomes.",
+        "A completed input-hash pair is rejected unless --override-import is supplied; exceptions mark the ledger failed and are logged."
+      ]
+    }
+  ]
+}

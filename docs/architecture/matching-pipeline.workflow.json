@@ -1,0 +1,146 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "One Farmer Row Through Matching and Review",
+    "output": "docs/architecture/matching-pipeline.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Raphel6969/sudh_desi_assignment.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "6b9acaa88c340de8be21f48f3a0f232c7860dd28"
+    }
+  },
+  "lanes": [
+    { "id": "input", "label": "Input" },
+    { "id": "prepare", "label": "Normalize + Retrieve" },
+    { "id": "exact", "label": "Exact Identity" },
+    { "id": "fuzzy", "label": "Fuzzy + Attributes" },
+    { "id": "semantic", "label": "Conditional Semantic" },
+    { "id": "gate", "label": "Evidence + Stock Gate" },
+    { "id": "approved", "label": "Auto-approved" },
+    { "id": "review", "label": "Manual Review" },
+    { "id": "unmatched", "label": "Unmatched" },
+    { "id": "update", "label": "Catalogue Write" },
+    { "id": "report", "label": "Report" },
+    { "id": "verify", "label": "Output Validation" },
+    { "id": "ledger", "label": "Import State" },
+    { "id": "failure", "label": "Failure State" }
+  ],
+  "mainPath": ["source", "read", "candidates", "exact_check", "fuzzy_attributes", "gate_check", "approved_row", "update_copy", "write_report", "verify_outputs", "complete_import"],
+  "nodes": [
+    {
+      "id": "source", "lane": "input", "col": 0, "type": "external", "label": "Farmer row",
+      "sublabel": "Product Orders sheet",
+      "sources": [{ "path": "main.py", "line": 14, "end_line": 20 }, { "path": "core/reconcile.py", "line": 351, "end_line": 353 }]
+    },
+    {
+      "id": "read", "lane": "input", "col": 1, "type": "backend", "label": "Read + validate",
+      "sublabel": "sheet schema · values · pack math",
+      "sources": [{ "path": "core/ingestion.py", "line": 60, "end_line": 112 }, { "path": "core/reconcile.py", "line": 354, "end_line": 390 }]
+    },
+    {
+      "id": "candidates", "lane": "prepare", "col": 2, "type": "backend", "label": "Canonicalize + shortlist",
+      "sublabel": "normalized attributes · indexed catalogue rows",
+      "sources": [{ "path": "core/attributes.py", "line": 41, "end_line": 174 }, { "path": "core/candidate_generation.py", "line": 16, "end_line": 130 }]
+    },
+    {
+      "id": "exact_check", "lane": "exact", "col": 3, "type": "backend", "label": "Exact identity",
+      "sublabel": "normalized parent + variant",
+      "sources": [{ "path": "matching/exact.py", "line": 22, "end_line": 75 }, { "path": "core/reconcile.py", "line": 429, "end_line": 431 }]
+    },
+    {
+      "id": "fuzzy_attributes", "lane": "fuzzy", "col": 4, "type": "backend", "label": "Fuzzy + attribute checks",
+      "sublabel": "name score + explicit compatibility",
+      "sources": [{ "path": "core/orchestrator.py", "line": 123, "end_line": 131 }, { "path": "matching/fuzzy.py", "line": 22, "end_line": 78 }, { "path": "matching/attribute_matcher.py", "line": 10, "end_line": 55 }]
+    },
+    {
+      "id": "semantic_pass", "lane": "semantic", "col": 5, "type": "backend", "label": "Semantic pass",
+      "sublabel": "only for unclear or unavailable fuzzy result",
+      "sources": [{ "path": "core/orchestrator.py", "line": 142, "end_line": 150 }, { "path": "core/reconcile.py", "line": 438, "end_line": 452 }]
+    },
+    {
+      "id": "gate_check", "lane": "gate", "col": 5, "type": "security", "label": "Score + approval gates",
+      "sublabel": "coverage · margin · attributes · prices · stock",
+      "sources": [{ "path": "core/confidence.py", "line": 34, "end_line": 99 }, { "path": "core/quantity.py", "line": 24, "end_line": 114 }, { "path": "core/reconcile.py", "line": 638, "end_line": 728 }]
+    },
+    {
+      "id": "approved_row", "lane": "approved", "col": 5, "type": "security", "label": "Auto-approved",
+      "sublabel": "eligible update is created",
+      "sources": [{ "path": "core/reconcile.py", "line": 732, "end_line": 755 }]
+    },
+    {
+      "id": "manual_row", "lane": "review", "col": 5, "type": "backend", "label": "Manual review",
+      "sublabel": "candidate + reason for a person",
+      "sources": [{ "path": "core/reconcile.py", "line": 778, "end_line": 838 }]
+    },
+    {
+      "id": "unmatched_row", "lane": "unmatched", "col": 5, "type": "backend", "label": "Unmatched",
+      "sublabel": "low score or missing variant",
+      "sources": [{ "path": "core/reconcile.py", "line": 839, "end_line": 902 }]
+    },
+    {
+      "id": "update_copy", "lane": "update", "col": 5, "type": "backend", "label": "Update catalogue copy",
+      "sublabel": "price · mrp_price · stock only",
+      "sources": [{ "path": "core/updater.py", "line": 81, "end_line": 154 }]
+    },
+    {
+      "id": "write_report", "lane": "report", "col": 5, "type": "backend", "label": "Write audit report",
+      "sublabel": "every decision and finding",
+      "sources": [{ "path": "reporting/excel_reports.py", "line": 14, "end_line": 105 }]
+    },
+    {
+      "id": "verify_outputs", "lane": "verify", "col": 5, "type": "security", "label": "Verify outputs",
+      "sublabel": "source hashes · rows · metrics · untouched cells",
+      "sources": [{ "path": "core/output_validation.py", "line": 19, "end_line": 169 }]
+    },
+    {
+      "id": "complete_import", "lane": "ledger", "col": 5, "type": "database", "label": "Mark import completed",
+      "sublabel": "only after validation passes",
+      "sources": [{ "path": "core/reconcile.py", "line": 977, "end_line": 1000 }, { "path": "infrastructure/cache.py", "line": 23, "end_line": 79 }]
+    },
+    {
+      "id": "failed_import", "lane": "failure", "col": 5, "type": "database", "label": "Mark import failed",
+      "sublabel": "processing exception is logged",
+      "sources": [{ "path": "core/reconcile.py", "line": 994, "end_line": 1002 }, { "path": "infrastructure/cache.py", "line": 62, "end_line": 79 }]
+    }
+  ],
+  "edges": [
+    { "id": "source-read", "from": "source", "to": "read", "label": "worksheet row", "role": "main" },
+    { "id": "read-candidates", "from": "read", "to": "candidates", "label": "validated row", "role": "main" },
+    { "id": "candidate-exact", "from": "candidates", "to": "exact_check", "label": "shortlist", "role": "main" },
+    { "id": "exact-fuzzy", "from": "exact_check", "to": "fuzzy_attributes", "label": "current caller uses normalized identity", "role": "main" },
+    { "id": "fuzzy-semantic", "from": "fuzzy_attributes", "to": "semantic_pass", "label": "unclear or unavailable", "role": "branch", "variant": "dashed" },
+    { "id": "fuzzy-gate", "from": "fuzzy_attributes", "to": "gate_check", "label": "clear fuzzy result; semantic skipped", "role": "branch" },
+    { "id": "semantic-gate", "from": "semantic_pass", "to": "gate_check", "label": "available semantic evidence", "role": "return" },
+    { "id": "gate-approved", "from": "gate_check", "to": "approved_row", "label": "all gates pass", "role": "branch", "variant": "emphasis" },
+    { "id": "gate-review", "from": "gate_check", "to": "manual_row", "label": "candidate needs human review", "role": "branch" },
+    { "id": "gate-unmatched", "from": "gate_check", "to": "unmatched_row", "label": "below review threshold", "role": "branch" },
+    { "id": "approved-update", "from": "approved_row", "to": "update_copy", "label": "approved values", "role": "main" },
+    { "id": "update-report", "from": "update_copy", "to": "write_report", "label": "matched-row details", "role": "main" },
+    { "id": "review-report", "from": "manual_row", "to": "write_report", "label": "review row + reasons", "role": "return" },
+    { "id": "unmatched-report", "from": "unmatched_row", "to": "write_report", "label": "failure code + explanation", "role": "return" },
+    { "id": "report-verify", "from": "write_report", "to": "verify_outputs", "label": "report workbook", "role": "main" },
+    { "id": "verify-complete", "from": "verify_outputs", "to": "complete_import", "label": "checks pass", "role": "main" },
+    { "id": "verify-failed", "from": "verify_outputs", "to": "failed_import", "label": "validation exception", "role": "error", "variant": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "violet",
+      "title": "Worker execution",
+      "items": [
+        "Exact runs first; fuzzy and attributes run concurrently; semantic runs only when fuzzy results are ambiguous, low, empty, or unavailable.",
+        "Workers use a thread, semaphore, timeout, and configured retry count. Failures become UNAVAILABLE outcomes and missing signals remain missing."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Approval behavior",
+      "items": [
+        "Similarity score is separate from evidence coverage and is not calibrated probability.",
+        "Invalid source values, unresolved taxonomy, weak candidate margin, or unverified stock conversion block automatic updates."
+      ]
+    }
+  ]
+}

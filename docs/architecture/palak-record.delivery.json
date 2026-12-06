@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e122a1a8-b7d6-4027-9b66-c76964b15b9c",
+  "status": "failed",
+  "command": "deliver",
+  "stage": "render",
+  "input": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.sequence.json",
+  "output": "C:\\Users\\raphe\\Webdev\\work\\sudhDesi\\docs\\architecture\\palak-record.html",
+  "artifact": {
+    "sha256": "6be4ce70e43b14bf4ffab5a620b994be0323f4ade7970ce67569ad354f890802",
+    "bytes": 948704
+  },
+  "error": "Sequence layout validation failed:\n- Participants exceed viewBox width — set meta.viewBox[0] to at least 982 or remove a participant."
+}
