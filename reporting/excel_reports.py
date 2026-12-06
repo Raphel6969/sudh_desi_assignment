@@ -15,19 +15,20 @@ SHEET_COLUMNS: dict[str, tuple[str, ...]] = {
     "Matched_Products": (
         "Farmer Row", "Source Product", "Farmer Category", "Catalogue Row",
         "Matched Product", "Variant", "Similarity Score", "Evidence Coverage (%)",
-        "Matching Strategies", "Candidate Margin", "Evidence", "Old Price", "New Price", "Old MRP", "New MRP",
+        "Matching Strategies", "Final Matching Method", "Candidate Margin", "Evidence",
+        "Old Price", "New Price", "Old MRP", "New MRP",
         "Old Stock", "Stock Increment", "New Stock", "Decision Status",
     ),
     "Ambiguous_Matches": (
         "Farmer Row", "Source Product", "Farmer Category", "Candidate Catalogue Row",
         "Candidate Product", "Variant", "Similarity Score", "Evidence Coverage (%)",
-        "Matching Strategies", "Candidate Margin", "Attribute Compatibility",
+        "Matching Strategies", "Final Matching Method", "Candidate Margin", "Attribute Compatibility",
         "Worker Availability", "Review Reasons", "Suggested Action",
     ),
     "Unmatched_Farmer": (
         "Farmer Row", "Source Product", "Farmer Category", "Best Candidate",
         "Similarity Score", "Evidence Coverage (%)", "Matching Strategies",
-        "Failure Code", "Reason", "Suggested Action",
+        "Final Matching Method", "Failure Code", "Reason", "Suggested Action",
     ),
     "Catalogue_Not_Updated": (
         "Catalogue Row", "Product", "Variant", "Current Price", "Current MRP",

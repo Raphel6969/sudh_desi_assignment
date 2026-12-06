@@ -24,17 +24,34 @@ Both inputs were read-only; their hashes match the pre-run values.
 
 Tally: **1 auto-approved + 3 manual-review + 5 unmatched = 9 farmer rows**.
 
-## Execution and validation metrics
+## Metric definitions
 
-- Final method counts: 1 exact, 8 fuzzy, 0 semantic. A row's strategy list can
-  show multiple contributors; the final method count assigns one primary method
-  using exact first, then fuzzy, then semantic.
-- Worker outcomes: 24 success, 8 no-match, 0 unavailable, 4 skipped; 36 total.
-- Worker attempts: 32, with 0 retries. Skipped workers have no attempts.
+- `approved_exact_matches`, `approved_fuzzy_matches`, and
+  `approved_semantic_matches` count only rows in `Matched_Products`, grouped by
+  their single `Final Matching Method`.
+- `manual_review_exact_candidates`, `manual_review_fuzzy_candidates`, and
+  `manual_review_semantic_candidates` count only `Ambiguous_Matches` rows by
+  their single `Final Matching Method`. Attribute-only and unclassified buckets
+  are reported separately so these totals still reconcile with the tabs.
+- Worker success/no-match/unavailable/skipped counts describe terminal states,
+  not final product matches. There were 36 scheduled tasks and 36 terminal
+  outcomes: 24 success, 8 no-match, 0 unavailable, and 4 skipped.
+- `worker_attempt_count` is actual invocations: 32. Skipped tasks have zero
+  attempts. `worker_retry_count` is extra attempts after the first: 0. Thus
+  attempts = tasks − skipped + retries = 36 − 4 + 0 = 32.
+- Final method counts reconcile to the decision tabs: 1 approved fuzzy match;
+  1 exact and 2 fuzzy manual-review candidates; no approved exact or semantic
+  matches. Each product contributes at most one final method, even when more
+  than one worker strategy supplied evidence.
+- `stock_review_count` counts rows in `Stock_Conversion_Failures`, including
+  manual-review and unmatched decisions. It is 3. Large existing catalogue
+  stock requiring interpretation has a separate `large_catalogue_stock_review_count`.
+- Embedding cache state is `warm`: 73 hits and 0 misses. The hit rate describes
+  this cached run; it is not a cold-start measurement.
 - Source-data validation errors: 0. Catalogue identifier warnings: 11.
-- Candidate attribute incompatibilities: 205. Stock conversion failures: 3.
-- Matching failures: 5. Weighted similarity is reported with evidence coverage
-  and is not a calibrated probability.
+  Candidate attribute incompatibilities: 205. Matching failures: 5.
+- Weighted similarity is reported with evidence coverage and is not a
+  calibrated probability.
 
 ## Catalogue diff
 
@@ -53,15 +70,17 @@ tabs.
 
 ## Tests and CLI
 
-- `python -m pytest -q`: **51 passed**, with 6 `openpyxl` warnings about an
+- `python -m pytest -q`: **55 passed**, with 6 `openpyxl` warnings about an
   unsupported workbook extension node in the supplied OOXML file named `.xls`.
 - Supplier regression tests cover all four earlier auto-approved products and
   all five earlier unmatched products, including a full deterministic pipeline
   run. Additional tests cover Yellow Capsicum taxonomy, Papaya stock units,
   Rose Apple's missing variant, duplicate identifiers/imports, missing prices,
   and preservation of untouched catalogue cells.
-- The local CLI was rerun with `--override-import`; its output passed the
-  post-run row, value, and input-hash audit.
+- The latest local CLI rerun used `--override-import` (execution
+  `77ecebef-61f3-4039-a5b0-0f347b1260d4`); its summary reconciles with all
+  decision and finding tabs. A subsequent default CLI run rejected the
+  completed import and left both output workbook hashes unchanged.
 
 ## Remaining limitations
 

@@ -11,7 +11,14 @@ from core.candidate_generation import Candidate, CandidateIndex, generate_candid
 from core.config import load_config
 from core.ingestion import read_table
 from core.quantity import validate_stock_increment
-from core.reconcile import _catalogue_identifier_warnings, _validated_prices, _variant_not_found, reconcile
+from core.reconcile import (
+    _catalogue_identifier_warnings,
+    _embedding_cache_state,
+    _validated_prices,
+    _variant_not_found,
+    reconcile,
+)
+from infrastructure.cache import DuplicateImportError
 from core.taxonomy import Compatibility, resolve_category
 from core.validation import validate_numeric_fields
 from matching.attribute_matcher import match_attributes
@@ -131,6 +138,14 @@ def test_missing_prices_are_source_validation_errors() -> None:
     assert _validated_prices({"Sale Price": None, "MRP": 50}) == (None, 50)
 
 
+@pytest.mark.parametrize(
+    ("hits", "misses", "state"),
+    [(73, 0, "warm"), (3, 2, "partial"), (0, 5, "cold"), (0, 0, "not_used")],
+)
+def test_embedding_cache_state_is_derived_from_run_hits_and_misses(hits, misses, state) -> None:
+    assert _embedding_cache_state(hits, misses) == state
+
+
 class _DeterministicTestEncoder:
     def encode(self, texts, **kwargs):
         tokens_by_text = [re.findall(r"[\w]+", text.casefold()) for text in texts]
@@ -186,18 +201,60 @@ def test_supplied_run_regression_tallies_all_four_old_matches_and_five_old_unmat
             row[1]: row
             for row in workbook["Matching_Failures"].iter_rows(min_row=2, values_only=True)
         }
+        stock_failures = list(
+            workbook["Stock_Conversion_Failures"].iter_rows(min_row=2, values_only=True)
+        )
     finally:
         workbook.close()
 
     assert set(matched) == {"Palak"}
     assert set(review) == {"Yellow Capsicum", "Raw Banana", "Papaya"}
     assert set(unmatched) == set(PREVIOUSLY_UNMATCHED_NAMES)
-    assert unmatched["Rose Apple"][7] == "VARIANT_NOT_FOUND"
-    assert "250" in unmatched["Rose Apple"][8]
+    assert unmatched["Rose Apple"][8] == "VARIANT_NOT_FOUND"
+    assert "250 g" in unmatched["Rose Apple"][9]
+    assert any(
+        row[1] == "Beetroot Ooty"
+        and row[3] == "Bottle Gourd/Lauki/ (Long)"
+        and row[4] == "STOCK_UNIT_INCOMPATIBLE"
+        for row in stock_failures
+    )
     assert result["auto_approved_count"] == 1
     assert result["manual_review_count"] == 3
     assert result["unmatched_count"] == 5
     assert failures["Rose Apple"][2] == "VARIANT_NOT_FOUND"
+    assert result["stock_review_count"] == result["stock_conversion_failure_count"] == len(stock_failures) == 3
+    assert result["approved_fuzzy_matches"] == 1
+    assert result["approved_exact_matches"] == result["approved_semantic_matches"] == 0
+    assert result["manual_review_fuzzy_candidates"] == 2
+    assert result["manual_review_exact_candidates"] == 1
+    assert result["manual_review_semantic_candidates"] == 0
+    assert sum(
+        result[f"approved_{method}_matches"]
+        for method in ("exact", "fuzzy", "semantic", "attribute", "unclassified")
+    ) == result["auto_approved_count"]
+    assert sum(
+        result[f"manual_review_{method}_candidates"]
+        for method in ("exact", "fuzzy", "semantic", "attribute", "unclassified")
+    ) == result["manual_review_count"]
+    assert result["worker_task_count"] == result["worker_terminal_outcome_count"] == 36
+    assert result["worker_attempt_count"] == 32
+    assert result["worker_attempt_count"] == (
+        result["worker_task_count"] - result["worker_skipped_count"] + result["worker_retry_count"]
+    )
+    assert result["embedding_cache_state"] in {"cold", "partial"}
+    assert result["embedding_cache_misses"] > 0
+
+    output_before = Path(result["updated_catalogue"]).read_bytes()
+    with pytest.raises(DuplicateImportError):
+        reconcile(
+            CATALOGUE_PATH,
+            FARMER_PATH,
+            project_root=tmp_path,
+            output_dir=tmp_path / "output",
+            config_path=ROOT / "config.yaml",
+            override_import=False,
+        )
+    assert Path(result["updated_catalogue"]).read_bytes() == output_before
 
 
 def test_missing_sale_price_is_reported_and_blocks_approval(tmp_path, monkeypatch) -> None:

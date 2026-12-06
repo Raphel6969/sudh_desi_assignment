@@ -294,7 +294,19 @@ def _final_matching_method(strategies: list[str]) -> str | None:
         return "fuzzy"
     if "semantic" in strategies:
         return "semantic"
+    if "attributes" in strategies:
+        return "attribute"
     return None
+
+
+def _embedding_cache_state(hits: int, misses: int) -> str:
+    if hits and misses:
+        return "partial"
+    if hits:
+        return "warm"
+    if misses:
+        return "cold"
+    return "not_used"
 
 
 def _validated_prices(record: dict[str, Any]) -> tuple[float | int | None, float | int | None]:
@@ -494,9 +506,10 @@ def reconcile(
         auto_approved_count = 0
         manual_review_count = 0
         unmatched_count = 0
-        stock_review_count = 0
+        large_catalogue_stock_review_count = 0
         decisions_for_log: list[dict[str, Any]] = []
-        final_method_counts = Counter()
+        approved_method_counts = Counter()
+        review_method_counts = Counter()
         worker_counts = Counter()
         worker_latency_by_record: list[float] = []
         attribute_incompatibilities: list[dict[str, Any]] = []
@@ -509,7 +522,8 @@ def reconcile(
             scored = outcome["scored"]
             for strategy_name, metrics in outcome["worker_metrics"].items():
                 state = str(metrics["state"]).lower()
-                worker_counts["worker_outcome_count"] += 1
+                worker_counts["worker_task_count"] += 1
+                worker_counts["worker_terminal_outcome_count"] += 1
                 worker_counts[f"worker_{state}_count"] += 1
                 worker_counts[f"worker_{strategy_name}_{state}_count"] += 1
                 retries = max(0, int(metrics["attempts"]) - 1)
@@ -636,7 +650,7 @@ def reconcile(
                     stock_validation.source_arithmetic_valid,
                     "STOCK_REVIEW_REQUIRED",
                 )
-                stock_review_count += 1
+                large_catalogue_stock_review_count += 1
             incoming_valid = (
                 price is not None
                 and mrp is not None
@@ -645,8 +659,6 @@ def reconcile(
             exact_strategy_result = outcome["exact"].result
             contributing_strategies = _contributing_strategies(top, exact_strategy_result)
             final_method = _final_matching_method(contributing_strategies)
-            if final_method:
-                final_method_counts[final_method] += 1
             confidence = classify_match(
                 top["signals"],
                 candidate_margin=margin,
@@ -740,6 +752,7 @@ def reconcile(
                     }
                 )
                 auto_approved_count += 1
+                approved_method_counts[final_method or "unclassified"] += 1
                 matched_rows.append(
                     {
                         "Farmer Row": farmer_row,
@@ -751,6 +764,7 @@ def reconcile(
                         "Similarity Score": top_score,
                         "Evidence Coverage (%)": confidence.evidence_coverage * 100,
                         "Matching Strategies": contributing_strategies,
+                        "Final Matching Method": final_method or "unclassified",
                         "Candidate Margin": margin,
                         "Evidence": evidence,
                         "Old Price": old_price,
@@ -765,6 +779,7 @@ def reconcile(
                 )
             elif confidence.decision.value != "unmatched":
                 manual_review_count += 1
+                review_method_counts[final_method or "unclassified"] += 1
                 decisions_for_log[-1]["update_status"] = "not_applied_manual_review"
                 review_reasons = list(confidence.reasons)
                 if not stock_validation.valid:
@@ -806,6 +821,7 @@ def reconcile(
                         "Similarity Score": top_score,
                         "Evidence Coverage (%)": confidence.evidence_coverage * 100,
                         "Matching Strategies": contributing_strategies,
+                        "Final Matching Method": final_method or "unclassified",
                         "Candidate Margin": margin,
                         "Attribute Compatibility": top["critical_ok"],
                         "Worker Availability": outcome["workers"],
@@ -848,6 +864,7 @@ def reconcile(
                         "Similarity Score": top_score,
                         "Evidence Coverage (%)": confidence.evidence_coverage * 100,
                         "Matching Strategies": contributing_strategies,
+                        "Final Matching Method": final_method or "unclassified",
                         "Failure Code": failure_code,
                         "Reason": failure_reason,
                         "Suggested Action": action,
@@ -886,16 +903,29 @@ def reconcile(
             "auto_approved_count": auto_approved_count,
             "manual_review_count": manual_review_count,
             "unmatched_count": unmatched_count,
-            "final_exact_match_count": final_method_counts["exact"],
-            "final_fuzzy_match_count": final_method_counts["fuzzy"],
-            "final_semantic_match_count": final_method_counts["semantic"],
+            "approved_method_count_definition": "Counts only Matched_Products rows grouped by Final Matching Method.",
+            "manual_review_method_count_definition": "Counts only Ambiguous_Matches rows grouped by Final Matching Method.",
+            "approved_exact_matches": approved_method_counts["exact"],
+            "approved_fuzzy_matches": approved_method_counts["fuzzy"],
+            "approved_semantic_matches": approved_method_counts["semantic"],
+            "approved_attribute_matches": approved_method_counts["attribute"],
+            "approved_unclassified_matches": approved_method_counts["unclassified"],
+            "manual_review_exact_candidates": review_method_counts["exact"],
+            "manual_review_fuzzy_candidates": review_method_counts["fuzzy"],
+            "manual_review_semantic_candidates": review_method_counts["semantic"],
+            "manual_review_attribute_candidates": review_method_counts["attribute"],
+            "manual_review_unclassified_candidates": review_method_counts["unclassified"],
             "worker_success_count": worker_counts["worker_success_count"],
             "worker_retry_count": worker_counts["worker_retry_count"],
             "worker_unavailable_count": worker_counts["worker_unavailable_count"],
             "worker_skipped_count": worker_counts["worker_skipped_count"],
             "worker_no_match_count": worker_counts["worker_no_match_count"],
             "worker_attempt_count": worker_counts["worker_attempt_count"],
-            "worker_outcome_count": worker_counts["worker_outcome_count"],
+            "worker_task_count": worker_counts["worker_task_count"],
+            "worker_terminal_outcome_count": worker_counts["worker_terminal_outcome_count"],
+            "worker_task_definition": "One scheduled strategy per farmer row, including tasks skipped by orchestration.",
+            "worker_attempt_definition": "Actual worker invocations; skipped tasks contribute zero attempts.",
+            "worker_retry_definition": "Additional attempts after each task's first invocation.",
             **{
                 key: value
                 for key, value in worker_counts.items()
@@ -904,7 +934,9 @@ def reconcile(
                 or key.startswith("worker_attributes_")
                 or key.startswith("worker_semantic_")
             },
-            "stock_review_count": stock_review_count,
+            "stock_review_count": len(stock_conversion_failures),
+            "large_catalogue_stock_review_count": large_catalogue_stock_review_count,
+            "stock_review_definition": "Count of rows in Stock_Conversion_Failures, across manual-review and unmatched decisions.",
             "source_data_validation_error_count": len(source_validation_errors),
             "catalogue_identifier_warning_count": len(identifier_warnings),
             "candidate_attribute_incompatibility_count": len(attribute_incompatibilities),
@@ -918,6 +950,10 @@ def reconcile(
             "embedding_generation_seconds": semantic_matcher.embedding_seconds,
             "embedding_cache_hits": semantic_matcher.cache_hits,
             "embedding_cache_misses": semantic_matcher.cache_misses,
+            "embedding_cache_state": _embedding_cache_state(
+                semantic_matcher.cache_hits, semantic_matcher.cache_misses
+            ),
+            "embedding_cache_state_definition": "warm: hits only; partial: hits and misses; cold: misses only; not_used: no embedding lookups.",
             "embedding_cache_hit_rate": (
                 semantic_matcher.cache_hits / (semantic_matcher.cache_hits + semantic_matcher.cache_misses)
                 if semantic_matcher.cache_hits + semantic_matcher.cache_misses else 0.0

@@ -12,7 +12,9 @@ identifier collisions; candidate generation; fuzzy evidence; stock-pack
 validation; confidence gates; worker retry/unavailability; embedding-cache
 versioning and persistence; import duplicate protection; report columns; the
 catalogue updater's protected-field/source preservation behavior; and strict
-output coverage/tally validation. Supplier regressions cover the four earlier
+output coverage/tally validation, accepted/review method-count reconciliation,
+worker task/attempt/retry arithmetic, embedding cache state, and stock-review
+count reconciliation. Supplier regressions cover the four earlier
 automatic matches, all five earlier unmatched products, unverified
 subcategories, the Papaya `Piece`/kg mismatch, Rose Apple's missing 250 g
 variant, missing prices, and duplicate identifiers.

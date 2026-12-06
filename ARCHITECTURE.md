@@ -49,6 +49,10 @@ against the source: every farmer row must occur once across matched, review, and
 unmatched tabs; every catalogue row must be either updated or listed as not
 updated; approved values must agree with the match report; and source hashes must
 remain unchanged. A failed check prevents the import from being marked complete.
+Execution metrics distinguish approved and review candidate methods, worker
+tasks, attempts, retries, skipped tasks, stock conversion review rows, and the
+run's embedding cache state. The summary tab includes definitions for these
+counts.
 
 The embedding cache key includes both normalized source text content and model
 version. Import IDs combine the catalogue and farmer file hashes. A duplicate

@@ -121,34 +121,32 @@ def validate_reconciliation_outputs(
                 if not isinstance(row[strategies_index], str):
                     raise OutputValidationError(f"{sheet_name} is missing matching strategy attribution.")
 
-        method_counts = [
-            int(report_summary.get(metric, 0) or 0)
-            for metric in (
-                "final_exact_match_count",
-                "final_fuzzy_match_count",
-                "final_semantic_match_count",
-            )
-        ]
-        scored_decisions = (
-            len(rows_by_sheet["Matched_Products"])
-            + len(rows_by_sheet["Ambiguous_Matches"])
-            + sum(1 for row in rows_by_sheet["Unmatched_Farmer"] if row[3] is not None)
-        )
-        if sum(method_counts) != scored_decisions:
-            raise OutputValidationError("Final method counts do not cover selected candidate decisions.")
+        methods = ("exact", "fuzzy", "semantic", "attribute", "unclassified")
+        for method in methods:
+            approved_count = sum(row[9] == method for row in rows_by_sheet["Matched_Products"])
+            review_count = sum(row[9] == method for row in rows_by_sheet["Ambiguous_Matches"])
+            if int(report_summary.get(f"approved_{method}_matches", 0) or 0) != approved_count:
+                raise OutputValidationError(f"Approved {method} metric does not tally with Matched_Products.")
+            if int(report_summary.get(f"manual_review_{method}_candidates", 0) or 0) != review_count:
+                raise OutputValidationError(f"Manual-review {method} metric does not tally with Ambiguous_Matches.")
+        if sum(int(report_summary.get(f"approved_{method}_matches", 0) or 0) for method in methods) != len(rows_by_sheet["Matched_Products"]):
+            raise OutputValidationError("Approved method counts do not reconcile with Matched_Products.")
+        if sum(int(report_summary.get(f"manual_review_{method}_candidates", 0) or 0) for method in methods) != len(rows_by_sheet["Ambiguous_Matches"]):
+            raise OutputValidationError("Manual-review method counts do not reconcile with Ambiguous_Matches.")
 
-        worker_outcomes = int(report_summary.get("worker_outcome_count", 0) or 0)
+        worker_tasks = int(report_summary.get("worker_task_count", 0) or 0)
+        terminal_outcomes = int(report_summary.get("worker_terminal_outcome_count", 0) or 0)
         worker_states = sum(
             int(report_summary.get(f"worker_{state}_count", 0) or 0)
             for state in ("success", "no_match", "unavailable", "skipped")
         )
-        if worker_states != worker_outcomes:
-            raise OutputValidationError("Worker state counts do not tally with worker outcomes.")
+        if worker_states != terminal_outcomes or terminal_outcomes != worker_tasks:
+            raise OutputValidationError("Worker task, terminal outcome, and state counts do not tally.")
         attempts = int(report_summary.get("worker_attempt_count", 0) or 0)
         retries = int(report_summary.get("worker_retry_count", 0) or 0)
         skipped = int(report_summary.get("worker_skipped_count", 0) or 0)
-        if attempts != worker_outcomes - skipped + retries:
-            raise OutputValidationError("Worker attempts, retries, and skipped counts do not reconcile.")
+        if attempts != worker_tasks - skipped + retries:
+            raise OutputValidationError("Worker attempts, task, retry, and skipped counts do not reconcile.")
 
         category_counts = {
             "source_data_validation_error_count": "Source_Data_Validation_Errors",
@@ -160,6 +158,15 @@ def validate_reconciliation_outputs(
         for metric, sheet_name in category_counts.items():
             if int(report_summary.get(metric, -1)) != len(rows_by_sheet[sheet_name]):
                 raise OutputValidationError(f"Execution Summary count {metric!r} does not match its detail sheet.")
+        if int(report_summary.get("stock_review_count", -1)) != len(rows_by_sheet["Stock_Conversion_Failures"]):
+            raise OutputValidationError("Stock review count does not match stock conversion review rows.")
+        hits = int(report_summary.get("embedding_cache_hits", 0) or 0)
+        misses = int(report_summary.get("embedding_cache_misses", 0) or 0)
+        expected_cache_state = (
+            "partial" if hits and misses else "warm" if hits else "cold" if misses else "not_used"
+        )
+        if report_summary.get("embedding_cache_state") != expected_cache_state:
+            raise OutputValidationError("Embedding cache state does not match cache hits and misses.")
     finally:
         workbook.close()
 
