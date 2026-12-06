@@ -15,8 +15,6 @@ import time
 import uuid
 from typing import Any
 
-import pandas as pd
-
 from core.attributes import CanonicalProduct, catalogue_product, farmer_product
 from core.candidate_generation import CandidateIndex, generate_candidates
 from core.confidence import ConfidenceResult, classify_match
@@ -24,7 +22,8 @@ from core.config import load_config
 from core.ingestion import read_table
 from core.orchestrator import OrchestrationResult, WorkerState, orchestrate
 from core.output_validation import validate_reconciliation_outputs
-from core.quantity import StockIncrement, validate_stock_increment
+from core.normalization import normalize_name
+from core.quantity import StockIncrement, validate_pack_arithmetic, validate_stock_increment
 from core.updater import ApprovedUpdate, update_catalogue
 from core.validation import validate_numeric_fields, validate_schema
 from infrastructure.cache import ImportLedger
@@ -82,6 +81,30 @@ def _validation_record(source: str, issue) -> dict[str, Any]:
         "Severity": issue.severity,
         "Message": issue.message,
     }
+
+
+def _catalogue_identifier_warnings(
+    records: list[dict[str, Any]], row_numbers: list[int]
+) -> list[dict[str, Any]]:
+    warnings: list[dict[str, Any]] = []
+    for field in ("product_id", "item_code"):
+        occurrences: dict[str, list[int]] = {}
+        for record, row_number in zip(records, row_numbers):
+            value = record.get(field)
+            if value is not None and str(value).strip():
+                occurrences.setdefault(str(value).strip(), []).append(row_number)
+        for value, rows in occurrences.items():
+            if len(rows) > 1:
+                warnings.append(
+                    {
+                        "Catalogue Rows": ", ".join(str(row) for row in rows),
+                        "Field": field,
+                        "Identifier": value,
+                        "Occurrences": len(rows),
+                        "Message": f"{field} value {value!r} occurs {len(rows)} times; it is not unique.",
+                    }
+                )
+    return warnings
 
 
 def _worker_availability(result: OrchestrationResult) -> dict[str, str]:
@@ -200,6 +223,80 @@ def _score_candidates(
     return scored
 
 
+def _variant_not_found(incoming: CanonicalProduct, scored: list[dict[str, Any]]) -> list[str] | None:
+    """Return known same-product variants when none fits the incoming size."""
+
+    if incoming.size is None:
+        return None
+    incoming_tokens = set(normalize_name(incoming.base_name).split())
+    named_candidates = [
+        row["candidate"].product
+        for row in scored
+        if incoming_tokens
+        and incoming_tokens <= set(normalize_name(row["candidate"].product.parent_name).split())
+    ]
+    if not named_candidates or any(product.size is None for product in named_candidates):
+        return None
+    sizes = [product.size for product in named_candidates]
+    if any(size.dimension != incoming.size.dimension for size in sizes if size is not None):
+        return None
+    if any(incoming.size.overlaps(size) for size in sizes if size is not None):
+        return None
+    formatted_variants = {
+        _format_size(product.size): product.size.low
+        for product in named_candidates
+        if product.size is not None
+    }
+    return [
+        variant
+        for variant, _ in sorted(formatted_variants.items(), key=lambda item: item[1])
+    ]
+
+
+def _format_size(size) -> str:
+    low, high = size.low, size.high
+    unit = size.unit
+    if size.dimension == "mass" and low == high and low >= 1000 and math.isclose(low % 1000, 0):
+        return f"{low / 1000:g} kg"
+    if low == high:
+        return f"{low:g} {unit}"
+    return f"{low:g}–{high:g} {unit}"
+
+
+def _contributing_strategies(item: dict[str, Any], exact_result: StrategyResult | None) -> list[str]:
+    candidate_id = item["candidate"].product.source_id
+    strategies: list[str] = []
+    if (
+        exact_result
+        and exact_result.candidate_id == candidate_id
+        and exact_result.evidence.get("kind") == "exact_normalized_identity"
+    ):
+        strategies.append("exact")
+    fuzzy = item.get("fuzzy")
+    if (
+        fuzzy
+        and fuzzy.state == WorkerState.SUCCESS.value
+        and fuzzy.evidence.get("engine") == "rapidfuzz"
+        and item["signals"].get("name") is not None
+    ):
+        strategies.append("fuzzy")
+    if item.get("semantic") and item["signals"].get("semantic") is not None:
+        strategies.append("semantic")
+    if item.get("attribute"):
+        strategies.append("attributes")
+    return strategies
+
+
+def _final_matching_method(strategies: list[str]) -> str | None:
+    if "exact" in strategies:
+        return "exact"
+    if "fuzzy" in strategies:
+        return "fuzzy"
+    if "semantic" in strategies:
+        return "semantic"
+    return None
+
+
 def _validated_prices(record: dict[str, Any]) -> tuple[float | int | None, float | int | None]:
     sale = record.get("Sale Price")
     mrp = record.get("MRP")
@@ -242,47 +339,41 @@ def reconcile(
     try:
         catalogue_table = read_table(catalogue_source, "Products", data_only=True)
         farmer_table = read_table(farmer_source, "Product Orders", data_only=True)
-        catalogue_frame = pd.DataFrame.from_records(catalogue_table.records)
-        validation_errors: list[dict[str, Any]] = []
+        source_validation_errors: list[dict[str, Any]] = []
+        identifier_warnings: list[dict[str, Any]] = []
         for source_name, columns, required in (
             ("catalogue", catalogue_table.columns, CATALOGUE_COLUMNS),
             ("farmer", farmer_table.columns, FARMER_COLUMNS),
         ):
             for issue in validate_schema(columns, required):
-                validation_errors.append(_validation_record(source_name, issue))
+                source_validation_errors.append(_validation_record(source_name, issue))
         numeric_issues = validate_numeric_fields(
             farmer_table.records,
             ("Delivered Qnty", "Pack Size", "Count of Pack", "Sale Price", "MRP"),
         )
-        validation_errors.extend(_validation_record("farmer", issue) for issue in numeric_issues)
+        source_validation_errors.extend(_validation_record("farmer", issue) for issue in numeric_issues)
+        for record, row_number in zip(farmer_table.records, farmer_table.row_numbers):
+            arithmetic = validate_pack_arithmetic(
+                record,
+                tolerance=float(config["quantity"]["arithmetic_tolerance"]),
+            )
+            if arithmetic.failure_code in {
+                "PACK_ARITHMETIC_MISMATCH", "SOURCE_UNIT_UNSUPPORTED", "SOURCE_UNIT_MISMATCH"
+            }:
+                source_validation_errors.append(
+                    {
+                        "Source": "farmer",
+                        "Row": row_number,
+                        "Field": "Delivered Qnty / Pack Size / Count of Pack / Unit",
+                        "Code": arithmetic.failure_code,
+                        "Severity": "error",
+                        "Message": arithmetic.reason,
+                    }
+                )
 
-        for field in ("product_id", "item_code"):
-            duplicated_values = set(
-                catalogue_frame[field]
-                .dropna()
-                .astype(str)
-                .str.strip()
-                .value_counts()
-                .loc[lambda counts: counts > 1]
-                .index
-            ) if field in catalogue_frame.columns else set()
-            occurrences: dict[str, list[int]] = {}
-            for record, row_number in zip(catalogue_table.records, catalogue_table.row_numbers):
-                value = record.get(field)
-                if value is not None and str(value).strip() in duplicated_values:
-                    occurrences.setdefault(str(value).strip(), []).append(row_number)
-            for value, rows in occurrences.items():
-                if len(rows) > 1:
-                    validation_errors.append(
-                        {
-                            "Source": "catalogue",
-                            "Row": ", ".join(str(row) for row in rows),
-                            "Field": field,
-                            "Code": "duplicate_identifier",
-                            "Severity": "warning",
-                            "Message": f"{field} value {value!r} occurs {len(rows)} times; it is not unique.",
-                        }
-                    )
+        identifier_warnings.extend(
+            _catalogue_identifier_warnings(catalogue_table.records, catalogue_table.row_numbers)
+        )
 
         catalogue_products = [
             catalogue_product(row, source_id=f"catalogue:{row_number}")
@@ -395,51 +486,107 @@ def reconcile(
         unmatched_rows: list[dict[str, Any]] = []
         validation_by_farmer_row = {
             issue["Row"]: True
-            for issue in validation_errors
+            for issue in source_validation_errors
             if issue.get("Source") == "farmer"
             and issue.get("Row") is not None
         }
         reason_by_catalogue_row: dict[int, str] = {}
-        auto_match_count = 0
+        auto_approved_count = 0
         manual_review_count = 0
         unmatched_count = 0
-        semantic_unavailable_count = 0
         stock_review_count = 0
         decisions_for_log: list[dict[str, Any]] = []
-        strategy_counts = Counter()
-        worker_failures = 0
-        worker_retries = 0
+        final_method_counts = Counter()
+        worker_counts = Counter()
         worker_latency_by_record: list[float] = []
+        attribute_incompatibilities: list[dict[str, Any]] = []
+        stock_conversion_failures: list[dict[str, Any]] = []
+        matching_failures: list[dict[str, Any]] = []
 
         for outcome in outcomes:
             farmer_record = outcome["farmer_record"]
             farmer_row = outcome["farmer_row"]
             scored = outcome["scored"]
-            if outcome["workers"]["semantic"] == WorkerState.UNAVAILABLE.value:
-                semantic_unavailable_count += 1
             for strategy_name, metrics in outcome["worker_metrics"].items():
-                if metrics["state"] == WorkerState.UNAVAILABLE.value:
-                    worker_failures += 1
-                worker_retries += max(0, int(metrics["attempts"]) - 1)
-                if metrics["state"] == WorkerState.SUCCESS.value:
-                    if strategy_name == "exact" and getattr(outcome["exact"].result, "candidate_id", None):
-                        strategy_counts["exact"] += 1
-                    elif strategy_name in {"fuzzy", "semantic", "attributes"}:
-                        strategy_counts[strategy_name] += 1
+                state = str(metrics["state"]).lower()
+                worker_counts["worker_outcome_count"] += 1
+                worker_counts[f"worker_{state}_count"] += 1
+                worker_counts[f"worker_{strategy_name}_{state}_count"] += 1
+                retries = max(0, int(metrics["attempts"]) - 1)
+                worker_counts["worker_retry_count"] += retries
+                worker_counts[f"worker_{strategy_name}_retry_count"] += retries
+                worker_counts["worker_attempt_count"] += int(metrics["attempts"])
             worker_latency_by_record.append(
                 sum(metrics["elapsed_seconds"] for metrics in outcome["worker_metrics"].values())
             )
+            for scored_candidate in outcome["scored"]:
+                attribute = scored_candidate.get("attribute")
+                if not attribute:
+                    continue
+                attribute_evidence = attribute.evidence
+                category_status = attribute_evidence.get("category_status")
+                category_reason = attribute_evidence.get("category_reason", "")
+                candidate_product = scored_candidate["candidate"].product
+                issue_records = []
+                if category_status in {"unknown", "conflict"}:
+                    issue_records.append(
+                        ("Category / subcategory", f"CATEGORY_{category_status.upper()}", category_status.upper(), category_reason)
+                    )
+                for conflict in attribute_evidence.get("hard_conflicts", []):
+                    explanations = {
+                        "size_mismatch": "Farmer pack size does not overlap the catalogue variant size.",
+                        "incompatible_unit_dimensions": "Farmer and catalogue variant use incompatible measurement dimensions.",
+                        "brand_conflict": "Farmer and catalogue brands conflict.",
+                    }
+                    issue_records.append(
+                        ("Candidate attributes", conflict.upper(), "INCOMPATIBLE", explanations.get(conflict, conflict.replace("_", " ")))
+                    )
+                for field, code, status, reason in issue_records:
+                    attribute_incompatibilities.append(
+                        {
+                            "Farmer Row": farmer_row,
+                            "Source Product": farmer_record.get("Product name"),
+                            "Candidate Catalogue Row": row_by_id[candidate_product.source_id],
+                            "Candidate Product": candidate_product.parent_name,
+                            "Variant": candidate_product.child_variant,
+                            "Attribute": field,
+                            "Code": code,
+                            "Status": status,
+                            "Reason": reason,
+                        }
+                    )
             if not scored:
                 unmatched_count += 1
+                source_invalid = validation_by_farmer_row.get(farmer_row, False)
+                failure_code = "SOURCE_DATA_INVALID" if source_invalid else "NO_CANDIDATE"
+                failure_reason = (
+                    "Source fields failed validation; matching cannot be confirmed."
+                    if source_invalid else
+                    "No candidates survived configured category blocking."
+                )
                 unmatched_rows.append(
                     {
                         "Farmer Row": farmer_row,
                         "Source Product": farmer_record.get("Product name"),
                         "Farmer Category": farmer_record.get("Product Category"),
                         "Best Candidate": None,
-                        "Best Score": None,
-                        "Reason": "No candidates survived configured category blocking.",
-                        "Suggested Action": "Review category aliases or add a verified catalogue product.",
+                        "Similarity Score": None,
+                        "Evidence Coverage (%)": 0.0,
+                        "Matching Strategies": [],
+                        "Failure Code": failure_code,
+                        "Reason": failure_reason,
+                        "Suggested Action": "Review source values, taxonomy mapping, or add a verified catalogue product.",
+                    }
+                )
+                matching_failures.append(
+                    {
+                        "Farmer Row": farmer_row,
+                        "Source Product": farmer_record.get("Product name"),
+                        "Failure Code": failure_code,
+                        "Best Candidate": None,
+                        "Similarity Score": None,
+                        "Reason": failure_reason,
+                        "Suggested Action": "Review source data and verified catalogue taxonomy.",
                     }
                 )
                 decisions_for_log.append(
@@ -447,7 +594,8 @@ def reconcile(
                         "farmer_row": farmer_row,
                         "decision": "unmatched",
                         "candidate": None,
-                        "reason": "No candidates survived configured category blocking.",
+                        "reason": failure_reason,
+                        "failure_code": failure_code,
                         "update_status": "not_applied_no_candidates",
                         "workers": outcome["worker_metrics"],
                     }
@@ -462,6 +610,15 @@ def reconcile(
             )
             candidate = top["candidate"].product
             row_number = row_by_id[candidate.source_id]
+            variant_options = _variant_not_found(outcome["incoming"], scored)
+            variant_failure_reason = None
+            if variant_options:
+                incoming_size = outcome["incoming"].size
+                variant_failure_reason = (
+                    f"No catalogue variant matches the incoming pack size "
+                    f"{_format_size(incoming_size)}; "
+                    f"same-name catalogue variants are: {', '.join(variant_options)}."
+                )
             price, mrp = _validated_prices(farmer_record)
             stock = candidate.source_values.get("stock")
             stock_validation = validate_stock_increment(
@@ -474,15 +631,22 @@ def reconcile(
                     False,
                     None,
                     "Catalogue stock is unusually large and requires interpretation before incrementing.",
+                    stock_validation.delivered_in_base_units,
+                    stock_validation.expected_pack_count,
+                    stock_validation.source_arithmetic_valid,
+                    "STOCK_REVIEW_REQUIRED",
                 )
                 stock_review_count += 1
             incoming_valid = (
                 price is not None
                 and mrp is not None
-                and stock_validation.valid
                 and not validation_by_farmer_row.get(farmer_row, False)
             )
             exact_strategy_result = outcome["exact"].result
+            contributing_strategies = _contributing_strategies(top, exact_strategy_result)
+            final_method = _final_matching_method(contributing_strategies)
+            if final_method:
+                final_method_counts[final_method] += 1
             confidence = classify_match(
                 top["signals"],
                 candidate_margin=margin,
@@ -493,6 +657,7 @@ def reconcile(
                     and "not unique" in exact_strategy_result.reason
                 ),
                 incoming_values_valid=incoming_valid,
+                stock_conversion_valid=stock_validation.valid,
                 weights=config["matching"]["weights"],
                 high_threshold=float(config["matching"]["high_confidence_threshold"]),
                 review_threshold=float(config["matching"]["manual_review_threshold"]),
@@ -506,21 +671,49 @@ def reconcile(
                     "decision": "auto_approved" if confidence.auto_update_eligible else confidence.decision.value,
                     "catalogue_row": row_number,
                     "score": confidence.score,
+                    "evidence_coverage_percent": confidence.evidence_coverage * 100,
+                    "matching_strategies": contributing_strategies,
+                    "final_matching_method": final_method,
                     "margin": margin,
                     "reasons": confidence.reasons,
                     "stock_increment": stock_validation.increment if stock_validation.valid else None,
+                    "stock_validation": asdict(stock_validation),
                     "workers": outcome["worker_metrics"],
                 }
             )
 
             evidence = {
                 "signals": top["signals"],
+                "score_interpretation": "weighted similarity score; not a calibrated probability",
+                "evidence_coverage_percent": confidence.evidence_coverage * 100,
+                "matching_strategies": contributing_strategies,
+                "final_matching_method": final_method,
                 "blocking_reasons": top["candidate"].reasons,
                 "attribute_evidence": top["attribute"].evidence if top["attribute"] else None,
                 "semantic_evidence": top["semantic"].evidence if top["semantic"] else None,
                 "workers": outcome["workers"],
                 "stock_validation": asdict(stock_validation),
             }
+            if (
+                not stock_validation.valid
+                and stock_validation.source_arithmetic_valid
+                and stock_validation.failure_code != "STOCK_REVIEW_REQUIRED"
+            ):
+                stock_conversion_failures.append(
+                    {
+                        "Farmer Row": farmer_row,
+                        "Source Product": farmer_record.get("Product name"),
+                        "Candidate Catalogue Row": row_number,
+                        "Candidate Product": candidate.parent_name,
+                        "Failure Code": stock_validation.failure_code or "STOCK_CONVERSION_FAILED",
+                        "Delivered Quantity": farmer_record.get("Delivered Qnty"),
+                        "Farmer Unit": farmer_record.get("Unit"),
+                        "Pack Size": farmer_record.get("Pack Size"),
+                        "Count of Pack": farmer_record.get("Count of Pack"),
+                        "Source Arithmetic Valid": True,
+                        "Reason": stock_validation.reason,
+                    }
+                )
             old_price = candidate.source_values.get("price")
             old_mrp = candidate.source_values.get("mrp_price")
             old_stock = stock
@@ -546,7 +739,7 @@ def reconcile(
                         "new_stock": new_stock,
                     }
                 )
-                auto_match_count += 1
+                auto_approved_count += 1
                 matched_rows.append(
                     {
                         "Farmer Row": farmer_row,
@@ -555,7 +748,9 @@ def reconcile(
                         "Catalogue Row": row_number,
                         "Matched Product": candidate.parent_name,
                         "Variant": candidate.child_variant,
-                        "Match Score": top_score,
+                        "Similarity Score": top_score,
+                        "Evidence Coverage (%)": confidence.evidence_coverage * 100,
+                        "Matching Strategies": contributing_strategies,
                         "Candidate Margin": margin,
                         "Evidence": evidence,
                         "Old Price": old_price,
@@ -574,6 +769,32 @@ def reconcile(
                 review_reasons = list(confidence.reasons)
                 if not stock_validation.valid:
                     review_reasons.append(stock_validation.reason)
+                if variant_failure_reason:
+                    review_reasons.append("VARIANT_NOT_FOUND: " + variant_failure_reason)
+                if not incoming_valid:
+                    matching_failures.append(
+                        {
+                            "Farmer Row": farmer_row,
+                            "Source Product": farmer_record.get("Product name"),
+                            "Failure Code": "SOURCE_DATA_INVALID",
+                            "Best Candidate": candidate.parent_name,
+                            "Similarity Score": top_score,
+                            "Reason": "Source data validation prevents automatic approval.",
+                            "Suggested Action": "Correct the source values and rerun the import.",
+                        }
+                    )
+                elif variant_failure_reason:
+                    matching_failures.append(
+                        {
+                            "Farmer Row": farmer_row,
+                            "Source Product": farmer_record.get("Product name"),
+                            "Failure Code": "VARIANT_NOT_FOUND",
+                            "Best Candidate": candidate.parent_name,
+                            "Similarity Score": top_score,
+                            "Reason": variant_failure_reason,
+                            "Suggested Action": "Add or verify the requested catalogue pack variant before updating stock.",
+                        }
+                    )
                 ambiguous_rows.append(
                     {
                         "Farmer Row": farmer_row,
@@ -582,7 +803,9 @@ def reconcile(
                         "Candidate Catalogue Row": row_number,
                         "Candidate Product": candidate.parent_name,
                         "Variant": candidate.child_variant,
-                        "Match Score": top_score,
+                        "Similarity Score": top_score,
+                        "Evidence Coverage (%)": confidence.evidence_coverage * 100,
+                        "Matching Strategies": contributing_strategies,
                         "Candidate Margin": margin,
                         "Attribute Compatibility": top["critical_ok"],
                         "Worker Availability": outcome["workers"],
@@ -593,15 +816,41 @@ def reconcile(
             else:
                 unmatched_count += 1
                 decisions_for_log[-1]["update_status"] = "not_applied_unmatched"
+                if variant_failure_reason:
+                    failure_code = "VARIANT_NOT_FOUND"
+                    failure_reason = variant_failure_reason
+                    action = "Add or verify the requested catalogue pack variant before updating stock."
+                elif not incoming_valid:
+                    failure_code = "SOURCE_DATA_INVALID"
+                    failure_reason = "Source data validation prevents a reliable match."
+                    action = "Correct the source values and rerun the import."
+                else:
+                    failure_code = "LOW_SIMILARITY"
+                    failure_reason = "; ".join(confidence.reasons)
+                    action = "Review the product name, taxonomy, and candidate attributes."
+                matching_failures.append(
+                    {
+                        "Farmer Row": farmer_row,
+                        "Source Product": farmer_record.get("Product name"),
+                        "Failure Code": failure_code,
+                        "Best Candidate": candidate.parent_name,
+                        "Similarity Score": top_score,
+                        "Reason": failure_reason,
+                        "Suggested Action": action,
+                    }
+                )
                 unmatched_rows.append(
                     {
                         "Farmer Row": farmer_row,
                         "Source Product": farmer_record.get("Product name"),
                         "Farmer Category": farmer_record.get("Product Category"),
                         "Best Candidate": candidate.parent_name,
-                        "Best Score": top_score,
-                        "Reason": "; ".join(confidence.reasons),
-                        "Suggested Action": "Inspect alternatives and validate taxonomy or variant attributes.",
+                        "Similarity Score": top_score,
+                        "Evidence Coverage (%)": confidence.evidence_coverage * 100,
+                        "Matching Strategies": contributing_strategies,
+                        "Failure Code": failure_code,
+                        "Reason": failure_reason,
+                        "Suggested Action": action,
                     }
                 )
 
@@ -634,17 +883,34 @@ def reconcile(
             "finished_at_utc": datetime.now(timezone.utc).isoformat(),
             "catalogue_records": len(catalogue_table.records),
             "farmer_records": len(farmer_table.records),
-            "auto_match_count": auto_match_count,
+            "auto_approved_count": auto_approved_count,
             "manual_review_count": manual_review_count,
             "unmatched_count": unmatched_count,
-            "semantic_unavailable_count": semantic_unavailable_count,
+            "final_exact_match_count": final_method_counts["exact"],
+            "final_fuzzy_match_count": final_method_counts["fuzzy"],
+            "final_semantic_match_count": final_method_counts["semantic"],
+            "worker_success_count": worker_counts["worker_success_count"],
+            "worker_retry_count": worker_counts["worker_retry_count"],
+            "worker_unavailable_count": worker_counts["worker_unavailable_count"],
+            "worker_skipped_count": worker_counts["worker_skipped_count"],
+            "worker_no_match_count": worker_counts["worker_no_match_count"],
+            "worker_attempt_count": worker_counts["worker_attempt_count"],
+            "worker_outcome_count": worker_counts["worker_outcome_count"],
+            **{
+                key: value
+                for key, value in worker_counts.items()
+                if key.startswith("worker_exact_")
+                or key.startswith("worker_fuzzy_")
+                or key.startswith("worker_attributes_")
+                or key.startswith("worker_semantic_")
+            },
             "stock_review_count": stock_review_count,
-            "exact_match_count": strategy_counts["exact"],
-            "fuzzy_match_count": strategy_counts["fuzzy"],
-            "semantic_match_count": strategy_counts["semantic"],
-            "attribute_match_count": strategy_counts["attributes"],
-            "worker_failure_count": worker_failures,
-            "worker_retry_count": worker_retries,
+            "source_data_validation_error_count": len(source_validation_errors),
+            "catalogue_identifier_warning_count": len(identifier_warnings),
+            "candidate_attribute_incompatibility_count": len(attribute_incompatibilities),
+            "stock_conversion_failure_count": len(stock_conversion_failures),
+            "matching_failure_count": len(matching_failures),
+            "similarity_score_interpretation": "Weighted similarity score from available signals; not a calibrated probability.",
             "average_matching_latency_seconds": (
                 sum(worker_latency_by_record) / len(worker_latency_by_record)
                 if worker_latency_by_record else 0.0
@@ -665,7 +931,11 @@ def reconcile(
             ambiguous=ambiguous_rows,
             unmatched=unmatched_rows,
             catalogue_not_updated=not_updated_rows,
-            validation_errors=validation_errors,
+            source_validation_errors=source_validation_errors,
+            identifier_warnings=identifier_warnings,
+            attribute_incompatibilities=attribute_incompatibilities,
+            stock_conversion_failures=stock_conversion_failures,
+            matching_failures=matching_failures,
             summary=summary,
         )
         validate_reconciliation_outputs(
@@ -678,8 +948,10 @@ def reconcile(
             summary=summary,
             approved_updates=approved_updates,
         )
-        for issue in validation_errors:
+        for issue in source_validation_errors:
             logger.info(json.dumps({"validation_issue": issue}, ensure_ascii=False, default=str))
+        for warning in identifier_warnings:
+            logger.info(json.dumps({"identifier_warning": warning}, ensure_ascii=False, default=str))
         for decision in decisions_for_log:
             logger.info(json.dumps({"matching_decision": decision}, ensure_ascii=False, default=str))
         logger.info(json.dumps({**summary, "matching_report": str(report_path)}, ensure_ascii=False))

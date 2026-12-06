@@ -14,24 +14,40 @@ from openpyxl.utils import get_column_letter
 SHEET_COLUMNS: dict[str, tuple[str, ...]] = {
     "Matched_Products": (
         "Farmer Row", "Source Product", "Farmer Category", "Catalogue Row",
-        "Matched Product", "Variant", "Match Score", "Candidate Margin",
-        "Evidence", "Old Price", "New Price", "Old MRP", "New MRP",
+        "Matched Product", "Variant", "Similarity Score", "Evidence Coverage (%)",
+        "Matching Strategies", "Candidate Margin", "Evidence", "Old Price", "New Price", "Old MRP", "New MRP",
         "Old Stock", "Stock Increment", "New Stock", "Decision Status",
     ),
     "Ambiguous_Matches": (
         "Farmer Row", "Source Product", "Farmer Category", "Candidate Catalogue Row",
-        "Candidate Product", "Variant", "Match Score", "Candidate Margin",
-        "Attribute Compatibility", "Worker Availability", "Review Reasons", "Suggested Action",
+        "Candidate Product", "Variant", "Similarity Score", "Evidence Coverage (%)",
+        "Matching Strategies", "Candidate Margin", "Attribute Compatibility",
+        "Worker Availability", "Review Reasons", "Suggested Action",
     ),
     "Unmatched_Farmer": (
         "Farmer Row", "Source Product", "Farmer Category", "Best Candidate",
-        "Best Score", "Reason", "Suggested Action",
+        "Similarity Score", "Evidence Coverage (%)", "Matching Strategies",
+        "Failure Code", "Reason", "Suggested Action",
     ),
     "Catalogue_Not_Updated": (
         "Catalogue Row", "Product", "Variant", "Current Price", "Current MRP",
         "Current Stock", "Reason",
     ),
-    "Data_Validation_Errors": ("Source", "Row", "Field", "Code", "Severity", "Message"),
+    "Source_Data_Validation_Errors": ("Source", "Row", "Field", "Code", "Severity", "Message"),
+    "Catalogue_Identifier_Warnings": ("Catalogue Rows", "Field", "Identifier", "Occurrences", "Message"),
+    "Candidate_Attr_Incompat": (
+        "Farmer Row", "Source Product", "Candidate Catalogue Row", "Candidate Product",
+        "Variant", "Attribute", "Code", "Status", "Reason",
+    ),
+    "Stock_Conversion_Failures": (
+        "Farmer Row", "Source Product", "Candidate Catalogue Row", "Candidate Product",
+        "Failure Code", "Delivered Quantity", "Farmer Unit", "Pack Size", "Count of Pack",
+        "Source Arithmetic Valid", "Reason",
+    ),
+    "Matching_Failures": (
+        "Farmer Row", "Source Product", "Failure Code", "Best Candidate",
+        "Similarity Score", "Reason", "Suggested Action",
+    ),
     "Execution_Summary": ("Metric", "Value"),
 }
 
@@ -43,7 +59,11 @@ def write_matching_report(
     ambiguous: list[dict[str, Any]],
     unmatched: list[dict[str, Any]],
     catalogue_not_updated: list[dict[str, Any]],
-    validation_errors: list[dict[str, Any]],
+    source_validation_errors: list[dict[str, Any]],
+    identifier_warnings: list[dict[str, Any]],
+    attribute_incompatibilities: list[dict[str, Any]],
+    stock_conversion_failures: list[dict[str, Any]],
+    matching_failures: list[dict[str, Any]],
     summary: dict[str, Any],
 ) -> Path:
     destination = Path(path)
@@ -55,7 +75,11 @@ def write_matching_report(
         "Ambiguous_Matches": ambiguous,
         "Unmatched_Farmer": unmatched,
         "Catalogue_Not_Updated": catalogue_not_updated,
-        "Data_Validation_Errors": validation_errors,
+        "Source_Data_Validation_Errors": source_validation_errors,
+        "Catalogue_Identifier_Warnings": identifier_warnings,
+        "Candidate_Attr_Incompat": attribute_incompatibilities,
+        "Stock_Conversion_Failures": stock_conversion_failures,
+        "Matching_Failures": matching_failures,
         "Execution_Summary": [{"Metric": key, "Value": value} for key, value in summary.items()],
     }
 

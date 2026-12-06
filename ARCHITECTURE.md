@@ -10,8 +10,8 @@ confidence decision, then writes approved values and reports.
 - `core/ingestion.py` identifies the actual workbook container and reads rows
   without changing source files. OOXML workbooks are read from their byte
   streams even when their extension says `.xls`; genuine BIFF files use `xlrd`.
-- `core/reconcile.py` uses Pandas for tabular validation and duplicate-identifier
-  checks before it builds canonical records for matching.
+- `core/reconcile.py` separates source-data validation from catalogue identifier
+  warnings before it builds canonical records for matching.
 - `core/normalization.py`, `core/attributes.py`, `core/taxonomy.py`, and
   `core/validation.py` normalize names and units, extract sizes, represent
   categories, and report invalid data.
@@ -32,7 +32,9 @@ confidence decision, then writes approved values and reports.
   validates the result, then publishes a separate output workbook. This keeps
   unsupported workbook XML parts from being rewritten by a general workbook
   serializer.
-- `reporting/excel_reports.py` generates the six-sheet audit report.
+- `reporting/excel_reports.py` separates decisions, source errors, identifier
+  warnings, candidate attribute issues, stock conversion failures, matching
+  failures, and execution metrics in the audit report.
 
 ## Runtime flow
 
@@ -52,14 +54,19 @@ The embedding cache key includes both normalized source text content and model
 version. Import IDs combine the catalogue and farmer file hashes. A duplicate
 completed import is rejected unless `--override-import` is passed.
 
-## Data-driven taxonomy choice
+## Explicit taxonomy and stock-unit checks
 
-The sample has a broad supplier category `Vegetables`, while a Yellow Capsicum
-catalogue row is filed under `Veggies & Fruits / Salads`. Therefore the default
-resolver maps broad supplier categories to the catalogue parent category and
-leaves subcategory unconstrained when the supplier does not provide one. More
-specific supplier categories map to explicit catalogue subcategories. Aliases
-are configurable in `config.yaml`.
+The supplier category `Vegetables` maps only to the catalogue parent
+`Veggies & Fruits`. When the candidate has a populated subcategory such as
+`Salads` or `Vegetables`, the relationship is unverified and the row requires
+review. A supplier category with an explicit subcategory mapping, such as
+`Leafy Vegetables`, can pass the subcategory check. Aliases are configurable in
+`config.yaml`.
+
+Stock conversion checks the catalogue's inventory `unit` separately from its
+textual variant size. A 950–1,050 gm Papaya variant tracked in `Piece` does not
+prove that a 1 kg farmer pack adds one catalogue piece; no such conversion rule
+is configured, so the row is held for review.
 
 ## Boundaries
 

@@ -94,7 +94,7 @@ def validate_reconciliation_outputs(
         expected_counts = {
             "catalogue_records": len(source.records),
             "farmer_records": len(farmer.records),
-            "auto_match_count": len(rows_by_sheet["Matched_Products"]),
+            "auto_approved_count": len(rows_by_sheet["Matched_Products"]),
             "manual_review_count": len(rows_by_sheet["Ambiguous_Matches"]),
             "unmatched_count": len(rows_by_sheet["Unmatched_Farmer"]),
         }
@@ -108,12 +108,58 @@ def validate_reconciliation_outputs(
         for metric, expected in expected_counts.items():
             if report_summary.get(metric) != expected:
                 raise OutputValidationError(f"Execution Summary sheet has an incorrect {metric!r} value.")
-        if any(
-            str(row[4]).casefold() == "error"
-            for row in rows_by_sheet["Data_Validation_Errors"]
-            if len(row) > 4 and row[4] is not None
+
+        for sheet_name, coverage_index, strategies_index in (
+            ("Matched_Products", 7, 8),
+            ("Ambiguous_Matches", 7, 8),
+            ("Unmatched_Farmer", 5, 6),
         ):
-            raise OutputValidationError("Input validation errors remain in the generated report.")
+            for row in rows_by_sheet[sheet_name]:
+                coverage = row[coverage_index]
+                if not isinstance(coverage, (int, float)) or not 0 <= coverage <= 100:
+                    raise OutputValidationError(f"{sheet_name} contains invalid evidence coverage.")
+                if not isinstance(row[strategies_index], str):
+                    raise OutputValidationError(f"{sheet_name} is missing matching strategy attribution.")
+
+        method_counts = [
+            int(report_summary.get(metric, 0) or 0)
+            for metric in (
+                "final_exact_match_count",
+                "final_fuzzy_match_count",
+                "final_semantic_match_count",
+            )
+        ]
+        scored_decisions = (
+            len(rows_by_sheet["Matched_Products"])
+            + len(rows_by_sheet["Ambiguous_Matches"])
+            + sum(1 for row in rows_by_sheet["Unmatched_Farmer"] if row[3] is not None)
+        )
+        if sum(method_counts) != scored_decisions:
+            raise OutputValidationError("Final method counts do not cover selected candidate decisions.")
+
+        worker_outcomes = int(report_summary.get("worker_outcome_count", 0) or 0)
+        worker_states = sum(
+            int(report_summary.get(f"worker_{state}_count", 0) or 0)
+            for state in ("success", "no_match", "unavailable", "skipped")
+        )
+        if worker_states != worker_outcomes:
+            raise OutputValidationError("Worker state counts do not tally with worker outcomes.")
+        attempts = int(report_summary.get("worker_attempt_count", 0) or 0)
+        retries = int(report_summary.get("worker_retry_count", 0) or 0)
+        skipped = int(report_summary.get("worker_skipped_count", 0) or 0)
+        if attempts != worker_outcomes - skipped + retries:
+            raise OutputValidationError("Worker attempts, retries, and skipped counts do not reconcile.")
+
+        category_counts = {
+            "source_data_validation_error_count": "Source_Data_Validation_Errors",
+            "catalogue_identifier_warning_count": "Catalogue_Identifier_Warnings",
+            "candidate_attribute_incompatibility_count": "Candidate_Attr_Incompat",
+            "stock_conversion_failure_count": "Stock_Conversion_Failures",
+            "matching_failure_count": "Matching_Failures",
+        }
+        for metric, sheet_name in category_counts.items():
+            if int(report_summary.get(metric, -1)) != len(rows_by_sheet[sheet_name]):
+                raise OutputValidationError(f"Execution Summary count {metric!r} does not match its detail sheet.")
     finally:
         workbook.close()
 

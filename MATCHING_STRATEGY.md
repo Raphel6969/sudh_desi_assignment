@@ -34,6 +34,12 @@ fuzzy evidence is unavailable. The configured local model creates normalized
 embeddings in batches and cosine similarity is mapped to a 0–100 ranking scale.
 Semantic evidence cannot override hard attribute conflicts.
 
+Parent-category equality alone does not verify a populated subcategory. A
+parent-only supplier mapping leaves the candidate category evidence unknown and
+blocks automatic approval until the taxonomy relationship is explicit.
+Catalogue inventory units are checked separately from variant size: a weight
+printed in a `Piece` variant is not a conversion rule from kg to Piece.
+
 ## Confidence and updates
 
 Default weights are name 35%, semantic 25%, category 15%, variant/size 20%, and
@@ -49,6 +55,12 @@ stock value below the configured review threshold. The stock increment is the
 validated count of packs, not the farmer's delivered base quantity. Fractional
 increments remain supported.
 
-These scores express ranking confidence under configured rules; they are not
+The report labels the weighted score as a similarity score, records evidence
+coverage, and lists the strategies used for each decision. Worker execution
+counts are reported separately from the primary exact/fuzzy/semantic method
+assigned to the selected candidate. Missing or skipped evidence is not filled
+with a match score.
+
+These scores express ranking strength under configured rules; they are not
 statistically calibrated probabilities. Manual review remains necessary for
 ambiguous, unmatched, unusual-stock, or insufficient-evidence cases.

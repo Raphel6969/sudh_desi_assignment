@@ -1,39 +1,76 @@
-# Supplied workbook run
+# Post-execution audit
 
-The CLI was rerun against the supplied workbooks in `data/input/`. The input
-files were not modified.
+Run: 6 December 2026, using the supplied workbook contents in `data/input/`.
+Both inputs were read-only; their hashes match the pre-run values.
 
 | Input workbook | SHA-256 | Records |
 | --- | --- | ---: |
 | `Product Details XL.xls` | `d64c1f3e4852119968ab7f14498a76d355ac279852916fce42055469f24a9880` | 814 |
 | `Farmer Extract XL.xls` | `00a7616fd30db8c7240fb41aa20d990511949f6ce1730878cb5e53ae349e1b87` | 9 |
 
-## Reconciliation tally
+## Final decisions
 
-| Outcome | Farmer rows |
-| --- | ---: |
-| Automatically updated | 4 |
-| Manual review | 0 |
-| Unmatched | 5 |
-| **Total** | **9** |
+| Farmer product | Decision | Audit reason |
+| --- | --- | --- |
+| Palak | Auto-approved | Explicit `Leafy Vegetables` mapping, matching `Bundle` stock unit and pack size |
+| Yellow Capsicum | Manual review | `Vegetables` maps to the parent only; `Salads` subcategory is unverified |
+| Raw Banana | Manual review | `Vegetables` does not verify the catalogue `Vegetables` subcategory |
+| Papaya | Manual review | Farmer kg packs cannot be converted to catalogue stock tracked in `Piece` |
+| Cauliflower, 1 pc | Unmatched | Best candidate similarity is below the review threshold |
+| Lettuce Green | Unmatched | Best candidate similarity is below the review threshold |
+| Mint Leaves | Unmatched | Best candidate similarity is below the review threshold and lacks a sufficient margin |
+| Beetroot Ooty | Unmatched | Best candidate similarity is below threshold; the candidate also fails taxonomy/stock checks |
+| Rose Apple | Unmatched | `VARIANT_NOT_FOUND`: no 250 g variant; same-name variants are 500 g and 1 kg |
 
-The 5 unmatched rows remained unmodified because their best candidate scores
-were below the configured review threshold or failed other confidence gates.
-The empty `Ambiguous_Matches` sheet is intentional: this run had no rows in the
-manual-review band. The report includes 810 catalogue rows under
-`Catalogue_Not_Updated`, 11 non-error validation warnings, and 26 execution
-summary metrics. The separate updated catalogue retains all 814 source product
-records and applies the 4 approved updates only.
+Tally: **1 auto-approved + 3 manual-review + 5 unmatched = 9 farmer rows**.
 
-## Checks
+## Execution and validation metrics
 
-- All 35 tests passed.
-- `main.py --help` displayed the supported CLI options.
-- `main.py --override-import` completed and wrote both output workbooks.
-- A second default run exited cleanly with the duplicate-import explanation.
-- The post-run audit confirmed complete farmer-row coverage, catalogue-row
-  coverage, approved-value parity, and unchanged input hashes.
+- Final method counts: 1 exact, 8 fuzzy, 0 semantic. A row's strategy list can
+  show multiple contributors; the final method count assigns one primary method
+  using exact first, then fuzzy, then semantic.
+- Worker outcomes: 24 success, 8 no-match, 0 unavailable, 4 skipped; 36 total.
+- Worker attempts: 32, with 0 retries. Skipped workers have no attempts.
+- Source-data validation errors: 0. Catalogue identifier warnings: 11.
+- Candidate attribute incompatibilities: 205. Stock conversion failures: 3.
+- Matching failures: 5. Weighted similarity is reported with evidence coverage
+  and is not a calibrated probability.
+
+## Catalogue diff
+
+The original and updated catalogues both contain 814 product records. The only
+data cell that changed is `G89` (`stock`): 990 became 1,035 for the approved
+Palak update. Prices were equal to the source values, so those cells stayed
+unchanged. All other catalogue fields and rows match the original. At the OOXML
+package level, only `xl/worksheets/sheet1.xml` differs, and its only changed cell
+is `G89`.
+
+The ten report tabs contain 1 matched row, 3 review rows, 5 unmatched rows, 813
+not-updated catalogue rows, 0 source errors, 11 identifier warnings, 205
+candidate attribute findings, 3 stock conversion failures, 5 matching failures,
+and the execution summary. Every farmer row appears exactly once in the decision
+tabs.
+
+## Tests and CLI
+
+- `python -m pytest -q`: **51 passed**, with 6 `openpyxl` warnings about an
+  unsupported workbook extension node in the supplied OOXML file named `.xls`.
+- Supplier regression tests cover all four earlier auto-approved products and
+  all five earlier unmatched products, including a full deterministic pipeline
+  run. Additional tests cover Yellow Capsicum taxonomy, Papaya stock units,
+  Rose Apple's missing variant, duplicate identifiers/imports, missing prices,
+  and preservation of untouched catalogue cells.
+- The local CLI was rerun with `--override-import`; its output passed the
+  post-run row, value, and input-hash audit.
+
+## Remaining limitations
+
+No explicit subcategory mapping is supplied for broad `Vegetables`, and there
+is no kg-to-`Piece` stock conversion rule. Those rows require human review. The
+catalogue has no 250 g Rose Apple variant, so Rose Apple remains unmatched.
+Other low-similarity products remain unmatched rather than being forced into a
+catalogue row.
 
 Generated workbooks are available locally at `output/Matching_Report.xlsx` and
-`output/Updated_Product_Catalogue.xlsx`; generated data files are excluded from
-version control.
+`output/Updated_Product_Catalogue.xlsx`; generated workbooks and input sheets
+remain outside version control.
