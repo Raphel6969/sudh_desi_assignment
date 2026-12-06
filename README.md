@@ -26,6 +26,24 @@ directory. Put it at `data/models/all-MiniLM-L6-v2`, set
 `PRODUCT_RECONCILER_MODEL_PATH`, or let the tool discover an existing local
 Hugging Face cache. The tool does not download a model or call a paid AI API.
 
+## Architectural decisions
+
+- Keep the app as a local CLI; it needs no web service, remote database, or
+  distributed worker system for this assignment.
+- Preserve source workbooks and write a separate catalogue copy. Only approved
+  `price`, `mrp_price`, and `stock` cells may change.
+- Treat taxonomy and stock units as explicit compatibility rules. Unverified
+  categories, incompatible units, and ambiguous candidates go to review or
+  unmatched output instead of being guessed.
+- Run deterministic checks first; use local, cached embeddings only when the
+  matching strategy calls for semantic evidence. Similarity is not a calibrated
+  probability and cannot override validation gates.
+- Validate reports and catalogue outputs before marking an import complete;
+  keep import hashes in SQLite to prevent accidental duplicate stock increments.
+
+See [the architecture decision record](docs/ARCHITECTURE_DECISIONS.md) for the
+reasoning and trade-offs.
+
 ## Safety behavior
 
 - Original input workbooks are read-only. The catalogue output is a separate
@@ -51,3 +69,17 @@ For the file-by-file inventory and end-to-end explanation, see
 [the codebase file guide](docs/CODEBASE_FILE_GUIDE.md) and
 [the system walkthrough](docs/SYSTEM_WALKTHROUGH.md). The interactive,
 source-backed diagrams are indexed in [docs/architecture](docs/architecture/README.md).
+
+## Assignment handoff
+
+For submission, attach `output/Matching_Report.xlsx` and
+`output/Updated_Product_Catalogue.xlsx` as result files. They are small
+standalone workbooks and are intentionally excluded from Git. Use the project
+repository link for source and documentation:
+<https://github.com/Raphel6969/sudh_desi_assignment>.
+
+Do not upload the entire working folder: virtual environments, local model
+weights, caches, and installed tooling are unnecessary. If the submission form
+requires a source archive, make a clean archive without those generated files.
+See [submission notes](docs/SUBMISSION_NOTES.md) for a ready-to-paste note and
+the file checklist.
